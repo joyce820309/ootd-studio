@@ -8,16 +8,18 @@ export interface SlotMeta {
   solid: string
   /** 疊色：搭配板格子底色（搭配 mix-blend-multiply） */
   wash: string
+  /** 淡底：選購清單手帳模式的縮圖底、組標題、分類索引貼 */
+  soft: string
 }
 
 /** 部位設定。顏色引用 tokens.css 的 CSS 變數，不另外寫色碼。 */
 export const SLOTS: SlotMeta[] = [
-  { slot: 'outer', label: '外套', required: false, solid: 'var(--color-mist)', wash: 'var(--color-mist-wash)' },
-  { slot: 'top', label: '上衣', required: true, solid: 'var(--color-oat)', wash: 'var(--color-oat-wash)' },
-  { slot: 'bottom', label: '下身', required: true, solid: 'var(--color-sage)', wash: 'var(--color-sage-wash)' },
-  { slot: 'shoes', label: '鞋子', required: true, solid: 'var(--color-rose)', wash: 'var(--color-rose-wash)' },
-  { slot: 'bag', label: '包包', required: false, solid: 'var(--color-rose)', wash: 'var(--color-rose-wash)' },
-  { slot: 'acc', label: '配件', required: false, solid: 'var(--color-oat)', wash: 'var(--color-oat-wash)' },
+  { slot: 'outer', label: '外套', required: false, solid: 'var(--color-mist)', wash: 'var(--color-mist-wash)', soft: 'var(--color-mist-soft)' },
+  { slot: 'top', label: '上衣', required: true, solid: 'var(--color-oat)', wash: 'var(--color-oat-wash)', soft: 'var(--color-oat-soft)' },
+  { slot: 'bottom', label: '下身', required: true, solid: 'var(--color-sage)', wash: 'var(--color-sage-wash)', soft: 'var(--color-sage-soft)' },
+  { slot: 'shoes', label: '鞋子', required: true, solid: 'var(--color-rose)', wash: 'var(--color-rose-wash)', soft: 'var(--color-rose-soft)' },
+  { slot: 'bag', label: '包包', required: false, solid: 'var(--color-rose)', wash: 'var(--color-rose-wash)', soft: 'var(--color-rose-soft)' },
+  { slot: 'acc', label: '配件', required: false, solid: 'var(--color-oat)', wash: 'var(--color-oat-wash)', soft: 'var(--color-apricot)' },
 ]
 
 export const SLOT_META = Object.fromEntries(SLOTS.map((s) => [s.slot, s])) as Record<Slot, SlotMeta>

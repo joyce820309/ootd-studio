@@ -25,3 +25,7 @@ supabase/.temp/
 *.njsproj
 *.sln
 *.sw?
+
+# taste-skill 完整版：各裝置用 npm run setup:taste 安裝，不進 git
+.claude/skills/design-taste-frontend/
+.taste-skill/

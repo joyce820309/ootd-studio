@@ -21,6 +21,7 @@
 ## 共用元件慣例
 
 - 優先沿用 `components/ui`：Button、Chip／StatusTag、Checkbox、Select、Combobox、DatePicker、PaperCard、TiltLabel、Tape、WashBlob、StickyNote、PhotoColorTag、Icon、Toast。
+- 多行文字欄位（`MarkdownNoteField`、可編輯的 StickyNote）的格式：「- 」開頭為清單、「1 」開頭為有序清單（StickyNote 只有「- 」）；行內 `**粗體**`（舊資料的 `__粗體__` 也算）、`*斜體*`、`++底線++`，可互相包。解析共用 `src/lib/inlineMarkdown.tsx`，輸入框下方顯示這些規則。
 - 便利貼 StickyNote（B19，全專案）：本體一律不旋轉（旋轉會讓瀏覽器重新取樣文字，字會糊）。角度只放在膠帶（-3°）和後面墊的另一張紙（同色系較深、旋轉 1°，`tilt="none"` 可不墊）。摺角統一在右下 22px：右下那塊是頁面底色、摺起來的三角在左上（`linear-gradient(135deg, 摺角色 50%, 頁面底色 50%)`）。另有 `tone="lavender"`、`paper="squared"`（22px 方格紙）、`titleStyle="label"`（14px 粗體標題＋`titleNote` 小字）、`size="compact"`、`fold={false}`，給選購商品完整頁面的小便利貼用。
 - 購買明細選擇器 BuyPicker（B28，`components/wishlist/BuyPicker.tsx`）：`BuyPickerEditor` 依頁面有 panel（完整頁面彈出面板，色塊三欄）、sheet（手機 Bottom Sheet，兩欄、按鈕 48px）、strip（預覽抽屜底部，小膠囊）、mini（比較欄、採購籃列）四種長相；`BuySummary` 有 bar／strip／card 三種摘要；外框用 `BuyPickerPopover`、`BuyPickerSheet`。規則見 [wishlist.md](wishlist.md)。提示 Toast 支援「復原」等動作（停留 5 秒）。
 - 紙膠帶色（`--color-washi-*`）：燕麥黃、霧藍、鼠尾草、蜜桃粉、薰衣草，半透明平光；PhotoColorTag（B27）與便利貼膠帶共用。
@@ -38,6 +39,13 @@
 - 尺寸以桌面 1440、手機 390 為準。手機單欄、可單手操作，不可水平捲動；彈性區域注意 `min-w-0`。
 - 互動目標至少 44×44px；互動元素須有可見鍵盤焦點；只有圖示的按鈕必須有 `aria-label`。
 - 使用語意 HTML 與正確的 label；選擇狀態不能只靠顏色表達。
+- 捲軸（`src/styles/base.css`）：
+  - 軌道透明，在紙張、卡片、杏色欄、對話框上都和背景同色。
+  - 拇指用 `line-strong`，滑過或拖曳時變 `ink-3`，最短 40px。
+  - 整條寬 10px，左右各留 2px 透明邊。
+  - 瀏覽器差異：Chrome／Edge／Safari 用 `::-webkit-scrollbar`；Firefox 只套用 `scrollbar-width: thin` 和 `scrollbar-color`。元件不要對同一元素另外設 `scrollbar-color`，否則 Chrome 會改用標準樣式。
+  - 照片滑動區、橫向 Chip 列這類不需要看到捲軸的地方，用 `no-scrollbar` 隱藏。
+  - 草稿：`drafts/scrollbar/`。
 - 尊重 `prefers-reduced-motion`。對話框、bottom sheet、表單須提供關閉／錯誤處理並避免焦點遺失。
 - 空狀態、載入中、錯誤、離線都要有畫面；參考 `design/general/B-States.dc.html`。
 - 原生 `<dialog>` 的 class 不可直接放 `flex`／`grid` 等 display 工具類，會蓋掉瀏覽器「未開啟就隱藏」的預設，關閉後畫面仍留著。改用 `hidden open:flex`，或在 CSS 寫 `.xxx[open] { display: flex; }` 並以 `hidden` 當基底。

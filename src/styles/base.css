@@ -27,6 +27,48 @@
   button:disabled {
     cursor: not-allowed;
   }
+  /*
+   * 捲軸：軌道透明（在紙張、卡片、杏色欄、對話框上都和背景同色），
+   * 拇指用紙邊色、滑過加深。--sb-size 是整條寬，拇指左右各留 --sb-gap 透明邊，看起來更細。
+   * Chrome 121 起，元素設了標準 scrollbar-width／scrollbar-color 就會忽略 ::-webkit-scrollbar，
+   * 所以標準屬性只給不支援 ::-webkit-scrollbar 的瀏覽器（Firefox）。
+   */
+  :root {
+    --sb-size: 10px;
+    --sb-gap: 2px;
+    --sb-thumb: var(--color-line-strong);
+    --sb-thumb-hover: var(--color-ink-3);
+  }
+  ::-webkit-scrollbar {
+    width: var(--sb-size);
+    height: var(--sb-size);
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    min-height: 40px;
+    border: var(--sb-gap) solid transparent;
+    border-radius: 999px;
+    background-color: var(--sb-thumb);
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:active {
+    background-color: var(--sb-thumb-hover);
+  }
+  ::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--sb-thumb) transparent;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -61,6 +103,14 @@
   overflow: hidden;
   background: rgb(59 47 37 / 0.42);
   overscroll-behavior: contain;
+}
+
+/* 隱藏捲軸但仍可捲動：照片滑動區、橫向 Chip 列 */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 /* 等寬數字：價格、尺寸、日期 */

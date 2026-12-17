@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "test": "node --test \"src/**/*.test.ts\"",
     "commit": "node scripts/commit.mjs",
+    "setup:taste": "node scripts/setup-taste-skill.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

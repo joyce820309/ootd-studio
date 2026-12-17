@@ -23,6 +23,8 @@ import { WishlistCompareMenu } from '@/components/wishlist/WishlistCompareMenu'
 import { WishlistFilters } from '@/components/wishlist/WishlistFilters'
 import { WishlistForm } from '@/components/wishlist/WishlistForm'
 import { WishlistBar } from '@/components/wishlist/WishlistLayout'
+import { WishIndexRail } from '@/components/wishlist/WishIndexRail'
+import { WishSpread } from '@/components/wishlist/WishSpread'
 import {
   createWishlistItem,
   createCompareWithItems,
@@ -42,7 +44,8 @@ import {
 import { SLOT_META, SLOTS } from '@/lib/slots'
 import { FLAT_LABELS } from '@/lib/review'
 import { formatStretch } from '@/lib/stretch'
-import { useIsMobile } from '@/lib/useIsMobile'
+import { useIsDesktop, useIsMobile } from '@/lib/useIsMobile'
+import { useFillViewport, useListDetailNav, useOutOfView } from '@/lib/useListDetail'
 import { useBasket } from '@/lib/useBasket'
 import {
   ACTIVE_STATUSES,
@@ -84,6 +87,16 @@ function facetsFromParams(params: URLSearchParams): WishFacets {
   return normalizeFacets({ parts, types, lengths: list('length').filter(isLengthKey) })
 }
 
+/** 閱讀模式：條列（預設）／手帳；網址 ?view=book，並記住上次選的 */
+type WishView = 'list' | 'book'
+const VIEW_KEY = 'ootd.wishlist.view'
+const readSavedView = (): WishView => {
+  try { return window.localStorage.getItem(VIEW_KEY) === 'book' ? 'book' : 'list' } catch { return 'list' }
+}
+const saveView = (view: WishView) => {
+  try { window.localStorage.setItem(VIEW_KEY, view) } catch { /* 無痕模式等情況：只是記住偏好，失敗就略過 */ }
+}
+
 const matchesTab = (item: WishlistItem, tab: TabKey) => (tab === 'all' ? item.status !== 'bought' : item.status === tab)
 const partOf = (item: WishlistItem): Slot => item.primaryPart ?? item.slot
 
@@ -96,6 +109,10 @@ export function WishlistPage() {
   const facets = useMemo(() => facetsFromParams(params), [params])
   const selectedParam = params.get('item')
   const isMobile = useIsMobile()
+  const isDesktop = useIsDesktop()
+  const viewParam = params.get('view')
+  const [savedView, setSavedView] = useState<WishView>(readSavedView)
+  const view: WishView = viewParam === 'book' || viewParam === 'list' ? viewParam : savedView
 
   const [items, setItems] = useState<WishlistItem[] | null>(null)
   const [closet, setCloset] = useState<ClosetItem[]>([])
@@ -162,7 +179,19 @@ export function WishlistPage() {
     setParams(p, { replace })
   }
 
+  // 搜尋框自己保存文字：注音／中文輸入法組字中不寫回網址，選字完成才寫，
+  // 否則網址更新慢一拍把值寫回輸入框，會打斷組字，變成「ㄇㄚㄏㄨㄚ」這類符號
+  const [searchDraft, setSearchDraft] = useState(searchQuery)
+  const [syncedQuery, setSyncedQuery] = useState(searchQuery)
+  const composingRef = useRef(false)
+  if (searchQuery !== syncedQuery) {
+    // 網址從別處改變（清除搜尋與篩選、上一頁）時同步回輸入框
+    setSyncedQuery(searchQuery)
+    setSearchDraft(searchQuery)
+  }
+
   const updateSearch = (value: string) => {
+    setSearchDraft(value)
     const next = new URLSearchParams(params)
     if (value) next.set('q', value)
     else next.delete('q')
@@ -230,7 +259,18 @@ export function WishlistPage() {
     setSelecting(true)
     const next = new URLSearchParams(params)
     next.set('select', '1')
+    // 選取模式只在條列模式提供：在手帳模式按「選取」時切回條列
+    if (view === 'book') { next.delete('view'); setSavedView('list'); saveView('list') }
     setParams(next, { replace: true })
+  }
+
+  const changeView = (next: WishView) => {
+    setSavedView(next)
+    saveView(next)
+    const p = new URLSearchParams(params)
+    if (next === 'book') p.set('view', 'book')
+    else p.delete('view')
+    setParams(p, { replace: true })
   }
 
   const onAiCopied = ({ ok, count }: { ok: boolean; count: number }) =>
@@ -335,9 +375,68 @@ export function WishlistPage() {
   const floatHidden = selecting || !!dialog || compareDialogOpen || aiSheetOpen || shopping.open
   const showAiAside = selecting && !isMobile
 
+  // 桌機（≥1024）：清單欄與詳情欄各自捲動，工作區撐滿視窗剩下的高度
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLElement>(null)
+  const hasItems = !!items && items.length > 0
+  useFillViewport(bodyRef, hasItems)
+  // 手帳模式只在桌機（≥1024）；選取模式固定條列
+  const bookMode = view === 'book' && isDesktop && !selecting
+  const visibleIds = useMemo(() => visible.map((item) => item.id), [visible])
+  // 手帳的索引依部位分組，翻頁順序跟著索引
+  const bookGroups = useMemo(() => SLOTS.map((slot) => ({ part: slot.slot, items: visible.filter((item) => partOf(item) === slot.slot) })).filter((group) => group.items.length > 0), [visible])
+  const bookIds = useMemo(() => bookGroups.flatMap((group) => group.items.map((item) => item.id)), [bookGroups])
+  const focusCard = (id: string) => listRef.current?.querySelector<HTMLElement>(`[data-wish-id="${CSS.escape(id)}"]`)
+  const nav = useListDetailNav({
+    ids: bookMode ? bookIds : visibleIds,
+    horizontal: bookMode,
+    currentId: selected?.id ?? null,
+    enabled: hasItems && !selecting && !dialog && !compareDialogOpen && !shopping.open && !isMobile,
+    listRef,
+    onSelect: (id, { focus }) => {
+      updateParams({ item: id }, true)
+      const card = focusCard(id)
+      card?.scrollIntoView({ block: 'nearest' })
+      if (focus) card?.focus()
+    },
+  })
+  const currentOutOfView = useOutOfView(listRef, selecting ? null : selected?.id ?? null, hasItems && !isMobile && !bookMode)
+  // 切到手帳或資料載入完成時，索引捲到目前這件
+  useEffect(() => {
+    if (bookMode && selected) focusCard(selected.id)?.scrollIntoView({ block: 'nearest' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 只在切換模式、資料載入完成時捲一次；之後換件由上下件自己捲
+  }, [bookMode, hasItems])
+
+  const noMatch = <PageState icon="wish" tone="oat" compact title={searchQuery ? '找不到符合的商品' : '沒有符合篩選的商品'} description={searchQuery ? `沒有符合「${searchQuery}」的選購商品，請試試名稱、店家、品牌或商品編號。` : '換個狀態、部位或類型看看，或把新的候選加進來。'} action={<Button variant="secondary" onClick={() => setParams(new URLSearchParams(view === 'book' ? { view: 'book' } : undefined), { replace: true })}>{searchQuery ? '清除搜尋與篩選' : '清除篩選'}</Button>} />
+  const detailProps = selected && insights ? {
+    item: selected,
+    insights,
+    busy: saving,
+    compareGroups,
+    compareGroupIds: (compareMemberships[selected.id] ?? []).map((entry) => entry.groupId),
+    preferredSize: chosenSizeFor(selected.id, compareGroups, compareLinks),
+    onBought: () => setDialog({ kind: 'bought', item: selected }),
+    onStatus: (status: WishlistInput['status']) => void onStatus(selected, status),
+    onPutInBasket: (lines: BuyLine[]) => shopping.putInBasket(selected, lines),
+    onTakeOut: () => void shopping.takeOutOfBasket(selected),
+    onCompareToggle: (groupId: string, included: boolean) => void onCompareMembership(selected, groupId, included),
+    onNewCompare: () => void onCreateCompareFromItem(selected),
+  } : null
+
   return (
-    <div className={`wishlist-page flex flex-col gap-5 [--float-actions-bottom:calc(154px+env(safe-area-inset-bottom))] md:pb-20 ${selecting ? 'pb-44' : 'pb-24'}`}>
+    <div className={`wishlist-page flex flex-col gap-5 [--float-actions-bottom:calc(154px+env(safe-area-inset-bottom))] md:pb-20 lg:pb-0 ${selecting ? 'pb-44' : 'pb-24'}`}>
       <WishlistBar mobileHidden={showDetailOnMobile}>
+        {isDesktop && items && items.length > 0 && !selecting && (
+          <div role="group" aria-label="閱讀模式" className="inline-flex flex-none rounded-tile border-[1.5px] border-dashed border-line-strong p-[3px]">
+            {([['list', 'list', '條列'], ['book', 'diary', '手帳']] as const).map(([key, icon, label]) => (
+              <button key={key} type="button" aria-pressed={view === key} onClick={() => changeView(key)} title={`${label}模式`} className={`inline-flex min-h-9 min-w-10 items-center justify-center gap-1.5 rounded-[9px] border-0 px-2 text-[13px] xl:px-3 font-medium ${view === key ? 'bg-oat-soft text-oat-ink' : 'bg-transparent text-ink-2 hover:bg-tile'}`}>
+                <Icon name={icon} size={18} />
+                {/* 1024–1279 只留圖示，頁首才排得下一行 */}
+                <span className="sr-only xl:not-sr-only">{label}</span>
+              </button>
+            ))}
+          </div>
+        )}
         {items && (
           <span className="font-num text-sm text-ink-2 tabular">
             進行中 {active.length} 件・預估合計 {formatNT(activeTotal)}
@@ -352,16 +451,24 @@ export function WishlistPage() {
                 id="wishlist-search"
                 type="search"
                 name="q"
-                value={searchQuery}
-                onChange={(event) => updateSearch(event.target.value)}
+                value={searchDraft}
+                onChange={(event) => {
+                  if (composingRef.current || (event.nativeEvent as InputEvent).isComposing) setSearchDraft(event.target.value)
+                  else updateSearch(event.target.value)
+                }}
+                onCompositionStart={() => { composingRef.current = true }}
+                onCompositionEnd={(event) => {
+                  composingRef.current = false
+                  updateSearch(event.currentTarget.value)
+                }}
                 placeholder="搜尋名稱、店家、品牌或編號"
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
                 enterKeyHint="search"
-                className="min-w-0 flex-1 border-0 bg-transparent text-base text-ink outline-none placeholder:text-ink-3"
+                className="min-w-0 flex-1 border-0 bg-transparent text-base text-ink outline-none placeholder:text-ink-3 [&::-webkit-search-cancel-button]:appearance-none"
               />
-              {searchQuery && <button type="button" onClick={() => updateSearch('')} aria-label="清除搜尋" className="flex size-8 flex-none items-center justify-center rounded-full text-ink-2 hover:bg-tile"><Icon name="x" size={16} /></button>}
+              {searchDraft && <button type="button" onClick={() => updateSearch('')} aria-label="清除搜尋" className="flex size-8 flex-none items-center justify-center rounded-full text-ink-2 hover:bg-tile"><Icon name="x" size={16} /></button>}
             </span>
           </search>
         )}
@@ -445,11 +552,34 @@ export function WishlistPage() {
       )}
 
       {items && items.length > 0 && (
-        <div className="wishlist-page__body flex flex-wrap items-start gap-6">
-          <section aria-label="商品列表" className={`wishlist-page__list ${showDetailOnMobile ? 'hidden md:flex' : 'flex'} min-w-0 flex-[1_1_360px] flex-col gap-3 md:max-w-[500px]`}>
-            {visible.length === 0 && (
-              <PageState icon="wish" tone="oat" compact title={searchQuery ? '找不到符合的商品' : '沒有符合篩選的商品'} description={searchQuery ? `沒有符合「${searchQuery}」的選購商品，請試試名稱、店家、品牌或商品編號。` : '換個狀態、部位或類型看看，或把新的候選加進來。'} action={<Button variant="secondary" onClick={() => setParams(new URLSearchParams(), { replace: true })}>{searchQuery ? '清除搜尋與篩選' : '清除篩選'}</Button>} />
+        <div ref={bodyRef} className="wishlist-page__body flex flex-wrap items-start gap-6 lg:h-[calc(100dvh-var(--wl-body-top,0px)-16px)] lg:min-h-[420px] lg:flex-nowrap lg:items-stretch">
+          {bookMode ? (visible.length === 0 ? <div className="min-w-0 flex-1">{noMatch}</div> : <>
+            <WishIndexRail groups={bookGroups} currentId={selected?.id ?? null} railRef={listRef} onSelect={(id) => updateParams({ item: id }, !!selectedParam)} />
+            {selected && detailProps && (
+              <WishSpread
+                itemId={selected.id}
+                index={nav.index}
+                total={nav.total}
+                part={partOf(selected)}
+                parts={bookGroups.map((group) => group.part)}
+                onPrev={nav.prev}
+                onNext={nav.next}
+                onJumpPart={(part) => { const first = bookGroups.find((group) => group.part === part)?.items[0]; if (first) { updateParams({ item: first.id }, true); focusCard(first.id)?.scrollIntoView({ block: 'nearest' }) } }}
+                left={<WishPhotos key={selected.id} item={selected} variant="page" />}
+                right={
+                  <div className="flex flex-col gap-5">
+                    <div className="-mr-5 flex items-center justify-end gap-1">
+                      <DetailTools item={selected} busy={saving} onEdit={() => setDialog({ kind: 'edit', item: selected })} onStatus={detailProps.onStatus} onDelete={() => setDialog({ kind: 'delete', item: selected })} />
+                    </div>
+                    <div className="-mt-2 flex min-w-0 flex-col gap-2.5"><WishInfo item={selected} /></div>
+                    <WishDecision key={selected.id} {...detailProps} />
+                  </div>
+                }
+              />
             )}
+          </>) : <>
+          <section ref={listRef} aria-label="商品列表" className={`wishlist-page__list ${showDetailOnMobile ? 'hidden md:flex' : 'flex'} relative min-w-0 flex-[1_1_360px] flex-col gap-3 md:max-w-[500px] lg:overflow-y-auto lg:overscroll-contain lg:p-1 lg:pb-6 lg:[&>*]:flex-none`}>
+            {visible.length === 0 && noMatch}
             {visible.map((item) => (
               <WishCard
                 key={item.id}
@@ -464,10 +594,20 @@ export function WishlistPage() {
               />
             ))}
             {selecting && <p className="m-0 text-xs leading-[1.7] text-ink-2">選取模式下點整張卡片就是勾選；按「完成選取」回到一般模式，點卡片才會打開詳情。</p>}
+            {currentOutOfView && selected && (
+              <button
+                type="button"
+                onClick={() => focusCard(selected.id)?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}
+                className="sticky bottom-1 z-10 mx-auto mt-auto hidden min-h-10 max-w-full items-center gap-1.5 rounded-full border-0 bg-ink px-4 text-[13px] text-paper shadow-float lg:inline-flex"
+              >
+                <Icon name={currentOutOfView === 'above' ? 'layerUp' : 'layerDown'} size={16} />
+                回到目前這件：<span className="max-w-[220px] truncate font-medium">{selected.name}</span>
+              </button>
+            )}
           </section>
 
           {showAiAside && (
-            <aside aria-labelledby="wishlist-ai-title" className="wishlist-page__ai-aside min-w-0 flex-[1_1_440px] rounded-card bg-card p-5 shadow-paper md:sticky md:top-16 md:max-w-[560px]">
+            <aside aria-labelledby="wishlist-ai-title" className="wishlist-page__ai-aside min-w-0 flex-[1_1_440px] rounded-card bg-card p-5 shadow-paper md:sticky md:top-16 md:max-w-[560px] lg:static lg:mb-1 lg:overflow-y-auto lg:overscroll-contain">
               <WishlistAiPanel
                 items={selectedAiItems}
                 closet={closet}
@@ -481,27 +621,18 @@ export function WishlistPage() {
             </aside>
           )}
 
-          {!selecting && selected && insights && (
+          {!selecting && selected && detailProps && (
             <WishDetail
               key={selected.id}
-              item={selected}
-              insights={insights}
-              busy={saving}
-              compareGroups={compareGroups}
-              compareGroupIds={(compareMemberships[selected.id] ?? []).map((entry) => entry.groupId)}
-              preferredSize={chosenSizeFor(selected.id, compareGroups, compareLinks)}
+              {...detailProps}
               className={showDetailOnMobile ? 'flex' : 'hidden md:flex'}
+              pager={{ index: nav.index, total: nav.total, onPrev: nav.prev, onNext: nav.next }}
               onBack={() => updateParams({ item: null })}
               onEdit={() => setDialog({ kind: 'edit', item: selected })}
-              onBought={() => setDialog({ kind: 'bought', item: selected })}
               onDelete={() => setDialog({ kind: 'delete', item: selected })}
-              onStatus={(status) => void onStatus(selected, status)}
-              onPutInBasket={(lines) => shopping.putInBasket(selected, lines)}
-              onTakeOut={() => void shopping.takeOutOfBasket(selected)}
-              onCompareToggle={(groupId, included) => void onCompareMembership(selected, groupId, included)}
-              onNewCompare={() => void onCreateCompareFromItem(selected)}
             />
           )}
+          </>}
         </div>
       )}
 
@@ -654,6 +785,7 @@ function WishCard({
     <button
       type="button"
       onClick={onSelect}
+      data-wish-id={item.id}
       aria-current={current ? 'true' : undefined}
       className={`${cardBase} bg-card ${current ? 'border-2 border-ink' : 'border-[1.5px] border-dashed border-line-strong hover:border-ink-3'} ${dropped}`}
     >
@@ -662,48 +794,126 @@ function WishCard({
   )
 }
 
-function WishDetail({
-  item,
-  insights,
-  busy,
-  compareGroups,
-  compareGroupIds,
-  className,
-  onBack,
-  onEdit,
-  onBought,
-  onDelete,
-  onStatus,
-  onPutInBasket,
-  onTakeOut,
-  preferredSize,
-  onCompareToggle,
-  onNewCompare,
-}: {
+type DecisionProps = {
   item: WishlistItem
   insights: ReturnType<typeof wishInsights>
   busy: boolean
   compareGroups: CompareGroup[]
   compareGroupIds: string[]
-  className: string
-  onBack: () => void
-  onEdit: () => void
   onBought: () => void
-  onDelete: () => void
   onStatus: (status: WishlistInput['status']) => void
   onPutInBasket: (lines: BuyLine[]) => Promise<boolean>
   onTakeOut: () => void
   preferredSize?: string
   onCompareToggle: (groupId: string, included: boolean) => void
   onNewCompare: () => void
+}
+
+function WishDetail({
+  className,
+  onBack,
+  onEdit,
+  onDelete,
+  pager,
+  ...decision
+}: DecisionProps & {
+  className: string
+  onBack: () => void
+  onEdit: () => void
+  onDelete: () => void
+  /** 桌機詳情頂部的上一件／下一件；index 為 -1 表示目前這件不在篩選結果中 */
+  pager?: { index: number; total: number; onPrev?: () => void; onNext?: () => void }
 }) {
+  const { item, busy, onStatus } = decision
+
+  return (
+    <section aria-label="商品詳細" className={`${className} relative min-w-0 flex-[1.4_1_520px] flex-col gap-5 lg:overflow-y-auto lg:overscroll-contain lg:px-1 lg:pt-3 lg:pb-24 lg:[&>*]:flex-none`}>
+      {/* 手機返回列 */}
+      <div className="-mx-4 -mt-7 flex items-center gap-2 border-b-[1.5px] border-dashed border-line-strong px-2 py-2.5 md:hidden">
+        <button type="button" onClick={onBack} aria-label="返回選購清單" className="flex size-11 items-center justify-center rounded-btn bg-transparent text-ink">
+          <Icon name="back" />
+        </button>
+        <span className="min-w-0 flex-1 truncate font-hd text-lg">{item.name}</span>
+        <OpenFullPageLink itemId={item.id} iconOnly />
+        <WishItemMoreMenu item={item} disabled={busy} onDrop={() => onStatus('dropped')} onReconsider={() => onStatus('considering')} onDelete={onDelete} />
+      </div>
+
+      <div className="relative flex flex-col gap-5 rounded-[18px] bg-card p-4 shadow-paper sm:p-[22px]">
+        {/* 手機沒有頂部固定列，紙膠帶貼在卡片上 */}
+        <span aria-hidden="true" className="absolute -top-2.5 left-10 z-20 h-[22px] w-[84px] rounded-[2px] bg-rose-wash mix-blend-multiply md:hidden" style={{ rotate: '-4deg' }} />
+        {/* 桌機頂部固定列：上方多一條 12px 紙底，捲動時遮住底下內容，紙膠帶也跟著固定在最上方 */}
+        <div className="sticky top-0 z-10 -mx-4 -mt-7 hidden bg-paper pt-3 sm:-mx-[22px] sm:-mt-[34px] md:block lg:-top-3">
+          <span aria-hidden="true" className="absolute top-0.5 left-10 z-10 h-[22px] w-[84px] rounded-[2px] bg-rose-wash mix-blend-multiply" style={{ rotate: '-4deg' }} />
+          {/* 上一件／下一件；右側開完整頁面（新分頁）、編輯、⋯（放棄購買、刪除） */}
+          <div className="flex items-center gap-1 rounded-t-[18px] border-b-[1.5px] border-dashed border-line-strong bg-card px-2 py-1.5">
+            {pager && pager.total > 0 && (
+              <div role="group" aria-label="切換商品" className="flex items-center">
+                <button type="button" onClick={pager.onPrev} disabled={!pager.onPrev} aria-label="上一件（K）" title="上一件（K）" className="flex size-11 items-center justify-center rounded-btn bg-transparent text-ink-2 hover:bg-tile disabled:opacity-35 disabled:hover:bg-transparent">
+                  <Icon name="down" size={20} className="rotate-180" />
+                </button>
+                <span aria-live="polite" className="min-w-14 text-center font-num text-[13px] text-ink-2 tabular">{pager.index >= 0 ? `${pager.index + 1} / ${pager.total}` : `— / ${pager.total}`}</span>
+                <button type="button" onClick={pager.onNext} disabled={!pager.onNext} aria-label="下一件（J）" title="下一件（J）" className="flex size-11 items-center justify-center rounded-btn bg-transparent text-ink-2 hover:bg-tile disabled:opacity-35 disabled:hover:bg-transparent">
+                  <Icon name="down" size={20} />
+                </button>
+              </div>
+            )}
+            <span className="flex-1" />
+            <DetailTools item={item} busy={busy} onEdit={onEdit} onStatus={onStatus} onDelete={onDelete} />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-[22px]">
+          <WishPhotos item={item} variant="card" />
+          <div className="flex min-w-0 flex-[1_1_240px] flex-col gap-2.5">
+            <WishInfo item={item} />
+          </div>
+        </div>
+
+        <WishDecision {...decision} />
+      </div>
+
+      {/* 手機：底部固定主要按鈕 */}
+      <div className="fixed inset-x-0 bottom-[calc(72px+env(safe-area-inset-bottom))] z-20 grid grid-cols-[1fr_2fr] gap-2 border-t-[1.5px] border-dashed border-line-strong bg-paper p-3 md:hidden">
+        {item.status === 'bought' ? (
+          <>
+            <span />
+            {item.boughtItemId ? <ButtonLink to={`/closet/${item.boughtItemId}`} variant="primary">到衣櫃查看</ButtonLink> : <ButtonLink to="/closet" variant="primary">到衣櫃查看</ButtonLink>}
+          </>
+        ) : (
+          <>
+            <Button variant="secondary" disabled={busy} onClick={onEdit}>編輯</Button>
+            {item.status === 'dropped' ? (
+              <Button variant="primary" disabled={busy} onClick={() => onStatus('considering')}>重新考慮</Button>
+            ) : (
+              <Button variant="primary" disabled={busy} onClick={decision.onBought}><Icon name="check" />移至已購買</Button>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  )
+}
+
+/** 開完整頁面（新分頁）、編輯、⋯（放棄購買、刪除）：條列詳情頂部列與手帳右頁共用 */
+function DetailTools({ item, busy, onEdit, onStatus, onDelete }: { item: WishlistItem; busy: boolean; onEdit: () => void; onStatus: (status: WishlistInput['status']) => void; onDelete: () => void }) {
+  return (
+    <>
+      <OpenFullPageLink itemId={item.id} />
+      {item.status !== 'bought' && <Button variant="secondary" disabled={busy} onClick={onEdit} aria-label={`編輯「${item.name}」`} className="h-10 px-3 text-[13px]"><Icon name="edit" size={16} />編輯</Button>}
+      <WishItemMoreMenu item={item} disabled={busy} onDrop={() => onStatus('dropped')} onReconsider={() => onStatus('considering')} onDelete={onDelete} />
+    </>
+  )
+}
+
+/**
+ * 商品照片＋縮圖＋放大檢視。
+ * card＝條列詳情左側 200px；page＝手帳左頁，主圖依可用高度縮放（4:5），下方縮圖。
+ */
+function WishPhotos({ item, variant }: { item: WishlistItem; variant: 'card' | 'page' }) {
   const [selectedPhotoId, setSelectedPhotoId] = useState<string | null>(null)
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
   const lightboxRef = useRef<HTMLDialogElement>(null)
-  // 購買明細選擇器（B28 B）：點「準備購買」後在狀態列下方展開，按確定才寫入
-  const [picking, setPicking] = useState(false)
   const photos = item.photos ?? []
-  const sizeEntries = flatMeasurementEntries(item)
   const selectedPhoto = photos.find((photo) => photo.id === selectedPhotoId) ?? photos.find((photo) => photo.isCover) ?? photos[0]
   const displayedImageUrl = selectedPhoto?.url ?? item.cutoutUrl
   const lightboxSlides = [
@@ -731,8 +941,62 @@ function WishDetail({
     if (event.key === 'ArrowLeft') { event.preventDefault(); moveLightboxImage(-1) }
     else if (event.key === 'ArrowRight') { event.preventDefault(); moveLightboxImage(1) }
   }
+
+  const image = displayedImageUrl
+    ? <button type="button" onClick={() => showLightboxImage(displayedImageUrl)} aria-label="放大查看商品圖片" className="flex size-full cursor-zoom-in items-center justify-center rounded-card bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-mist-deep"><img src={displayedImageUrl} alt={`${item.name}商品圖片，點擊放大`} className="size-full rounded-card object-contain" /></button>
+    : <ItemImage name={item.name} shape={item.shape} colorHex={item.colorHex} className="h-[74%] w-[74%]" />
+  const thumbs = photos.length > 1 && <div role="group" aria-label="商品圖片" className={variant === 'page' ? 'flex flex-none flex-wrap justify-center gap-2' : 'mt-2 flex flex-wrap gap-2'}>{photos.map((photo, index) => <button key={photo.id} type="button" aria-label={`查看第 ${index + 1} 張商品圖片${photoColorLabel(photo.colorFamily) ? `，${photoColorLabel(photo.colorFamily)}色` : ''}`} aria-pressed={selectedPhoto?.id === photo.id} onClick={() => setSelectedPhotoId(photo.id)} className={`relative size-12 overflow-hidden rounded-sm border-[1.5px] bg-paper ${selectedPhoto?.id === photo.id ? 'border-ink' : 'border-line'}`}>{photo.url && <img src={photo.url} alt="" className="size-full object-cover" loading="lazy" />}{photoColorLabel(photo.colorFamily) && <span className="absolute inset-x-0 bottom-0 truncate bg-card/90 px-0.5 text-[8px]">{photoColorLabel(photo.colorFamily)}</span>}</button>)}</div>
+  const lightbox = (
+    <dialog
+      ref={lightboxRef}
+      aria-label="商品圖片放大檢視"
+      onClose={() => setLightboxIndex(null)}
+      onKeyDown={handleLightboxKeyDown}
+      className="fixed inset-0 m-0 hidden h-dvh max-h-none w-screen max-w-none items-center justify-center border-0 bg-transparent p-4 open:flex backdrop:bg-scrim"
+    >
+      {currentLightboxSlide && <div className="relative flex max-h-full max-w-full items-center justify-center">
+        <img src={currentLightboxSlide.url} alt={`${item.name}${currentLightboxSlide.colorFamily ? `・${currentLightboxSlide.colorFamily}` : ''}商品圖片`} className="max-h-[calc(100dvh-5rem)] max-w-[calc(100vw-2rem)] object-contain" />
+        {lightboxSlides.length > 1 && <>
+          <button type="button" aria-label="上一張圖片" onClick={() => moveLightboxImage(-1)} className="absolute left-2 top-1/2 flex size-12 -translate-y-1/2 items-center justify-center rounded-full bg-card/95 text-ink shadow-float sm:-left-16"><Icon name="back" size={24} /></button>
+          <button type="button" aria-label="下一張圖片" onClick={() => moveLightboxImage(1)} className="absolute right-2 top-1/2 flex size-12 -translate-y-1/2 items-center justify-center rounded-full bg-card/95 text-ink shadow-float sm:-right-16"><Icon name="next" size={24} /></button>
+          <p aria-live="polite" className="absolute -bottom-12 left-1/2 m-0 -translate-x-1/2 rounded-full bg-card/95 px-3 py-1 text-sm text-ink">第 {lightboxIndex! + 1} 張／共 {lightboxSlides.length} 張</p>
+        </>}
+        <button type="button" autoFocus aria-label="關閉圖片放大檢視" onClick={() => lightboxRef.current?.close()} className="absolute -right-2 -top-2 flex size-11 items-center justify-center rounded-full bg-card text-ink shadow-float"><Icon name="x" /></button>
+      </div>}
+    </dialog>
+  )
+
+  if (variant === 'page') {
+    return (
+      <>
+        {/* 主圖依左頁可用高度縮放：高度取 100% 容器高或 125% 容器寬（4:5）較小者 */}
+        <div className="grid min-h-0 flex-1 place-items-center [container-type:size]">
+          <div className="relative flex aspect-[4/5] h-[min(100cqh,125cqw)] items-center justify-center rounded-card bg-rose-soft shadow-paper">
+            <span aria-hidden="true" className="absolute -top-2.5 left-[30px] z-10 h-[22px] w-[84px] rounded-[2px] bg-washi-mist mix-blend-multiply" style={{ rotate: '-4deg' }} />
+            {image}
+          </div>
+        </div>
+        {thumbs}
+        {lightbox}
+      </>
+    )
+  }
+
+  return (
+    <div className="mx-auto w-[200px] flex-none sm:mx-0">
+      <div className="flex aspect-[4/5] items-center justify-center rounded-card border-[1.5px] border-dashed border-rose-edge bg-rose-soft">
+        {image}
+      </div>
+      {thumbs}
+      {lightbox}
+    </div>
+  )
+}
+
+/** 狀態、名稱、價格、商品資訊、尺寸備註、平放尺寸、材質、筆記與其他欄位（條列詳情右欄與手帳右頁共用） */
+function WishInfo({ item }: { item: WishlistItem }) {
+  const sizeEntries = flatMeasurementEntries(item)
   const status = WISH_STATUS[item.status]
-  const activeItem = isActiveWish(item)
   const added = formatAddedDate(item.createdAt)
   const facts = [item.brand ?? item.shop, item.size ? `預計尺寸 ${item.size}` : null, added ? `加入於 ${added}` : null].filter(Boolean).join('・')
   const extra = [
@@ -743,177 +1007,121 @@ function WishDetail({
   ].filter((entry): entry is [string, string] => !!entry)
 
   return (
-    <section aria-label="商品詳細" className={`${className} relative min-w-0 flex-[1.4_1_520px] flex-col gap-5`}>
-      {/* 手機返回列 */}
-      <div className="-mx-4 -mt-7 flex items-center gap-2 border-b-[1.5px] border-dashed border-line-strong px-2 py-2.5 md:hidden">
-        <button type="button" onClick={onBack} aria-label="返回選購清單" className="flex size-11 items-center justify-center rounded-btn bg-transparent text-ink">
-          <Icon name="back" />
-        </button>
-        <span className="min-w-0 flex-1 truncate font-hd text-lg">{item.name}</span>
-        <OpenFullPageLink itemId={item.id} iconOnly />
-        <WishItemMoreMenu item={item} disabled={busy} onDrop={() => onStatus('dropped')} onReconsider={() => onStatus('considering')} onDelete={onDelete} />
+    <>
+      <span className={`inline-flex h-6 items-center gap-1.5 self-start rounded-full px-2.5 text-xs font-medium ${status.className}`}>
+        <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+        {status.label}
+      </span>
+      <h2 className="m-0 font-hd text-[28px] leading-[1.3]">{item.name}</h2>
+      <div className="flex flex-wrap items-baseline gap-3">
+        <span className="font-num text-[26px] font-bold tabular">{formatNT(item.price)}</span>
       </div>
-
-      <div className="relative flex flex-col gap-5 rounded-[18px] bg-card p-4 shadow-paper sm:p-[22px]">
-        <span aria-hidden="true" className="absolute -top-2.5 left-10 h-[22px] w-[84px] rounded-[2px] bg-rose-wash mix-blend-multiply" style={{ rotate: '-4deg' }} />
-        {/* 右上角：開完整頁面（新分頁）、編輯、⋯（放棄購買、刪除） */}
-        <div className="absolute top-3 right-3 z-10 hidden items-center gap-1 md:flex">
-          <OpenFullPageLink itemId={item.id} />
-          {item.status !== 'bought' && <Button variant="secondary" disabled={busy} onClick={onEdit} aria-label={`編輯「${item.name}」`} className="h-10 px-3 text-[13px]"><Icon name="edit" size={16} />編輯</Button>}
-          <WishItemMoreMenu item={item} disabled={busy} onDrop={() => onStatus('dropped')} onReconsider={() => onStatus('considering')} onDelete={onDelete} />
-        </div>
-
-        <div className="flex flex-wrap gap-[22px]">
-          <div className="mx-auto w-[200px] flex-none sm:mx-0">
-            <div className="flex aspect-[4/5] items-center justify-center rounded-card border-[1.5px] border-dashed border-rose-edge bg-rose-soft">
-              {displayedImageUrl ? <button type="button" onClick={() => showLightboxImage(displayedImageUrl)} aria-label="放大查看商品圖片" className="flex size-full cursor-zoom-in items-center justify-center rounded-card bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-mist-deep"><img src={displayedImageUrl} alt={`${item.name}商品圖片，點擊放大`} className="size-full rounded-card object-contain" /></button> : <ItemImage name={item.name} shape={item.shape} colorHex={item.colorHex} className="h-[74%] w-[74%]" />}
+      {facts && <span className="text-[13px] text-ink-2">{facts}</span>}
+      {!!item.features?.length && <div role="group" aria-label="商品特徵" className="flex flex-wrap gap-1.5">{item.features.map((feature) => <span key={`${feature.dimension}-${feature.name}`} className="rounded-full bg-tile px-2.5 py-1 text-[11px] text-ink-2">{feature.name}</span>)}</div>}
+      {item.url && (
+        <a href={item.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-8 items-center gap-1 self-start text-[13px]">
+          前往商品頁
+          <span className="sr-only">（另開新視窗）</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="size-3.5 fill-none stroke-current" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round"><path d="M7 17L17 7M9 7h8v8" /></svg>
+        </a>
+      )}
+      {item.sizeNote && <div className="rounded-btn bg-mist-soft px-3.5 py-2.5 text-sm leading-[1.7] text-ink"><span className="mb-1 block text-xs font-medium text-ink-2">尺寸備註</span><MarkdownNote value={item.sizeNote} /></div>}
+      {sizeEntries.length > 0 && <section aria-label="平放尺寸" className="space-y-2 rounded-btn bg-sage-soft p-3 text-sage-ink">
+        <h3 className="m-0 text-xs font-medium">平放尺寸 <span className="font-normal">・cm・{SLOTS.find((slot) => slot.slot === (item.primaryPart ?? item.slot))?.label}</span></h3>
+        <dl className="m-0 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {sizeEntries.map(([key, value]) => <div key={key} className="min-w-0 rounded-sm bg-card/75 px-2.5 py-2">
+            <dt className="truncate text-[11px] text-ink-2">{FLAT_LABELS[key] ?? key}</dt>
+            <dd className="m-0 font-num text-sm font-bold tabular text-ink">{formatStretch(value, item.flatStretch?.[key])}<span className="ml-1 text-[10px] font-normal text-ink-3">cm</span></dd>
+          </div>)}
+        </dl>
+      </section>}
+      {materialMix(item).parts.length > 0 && <section aria-label="材質" className="rounded-btn bg-paper p-3">
+        <h3 className="m-0 mb-2 text-xs font-medium text-ink-2">材質 <span className="font-normal">・依比例</span></h3>
+        <MaterialMix material={item.material} materialComposition={item.materialComposition} materialPercentages={item.materialPercentages} />
+      </section>}
+      {item.reason && <div className="mt-1 rounded-btn bg-paper px-3.5 py-2.5 text-sm leading-[1.7] text-ink"><MarkdownNote value={item.reason} /></div>}
+      {extra.length > 0 && (
+        <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13px]">
+          {extra.map(([k, v]) => (
+            <div key={k} className="contents">
+              <dt className="text-ink-2">{k}</dt>
+              <dd className="m-0 min-w-0 text-ink">{v}</dd>
             </div>
-            {photos.length > 1 && <div role="group" aria-label="商品圖片" className="mt-2 flex flex-wrap gap-2">{photos.map((photo, index) => <button key={photo.id} type="button" aria-label={`查看第 ${index + 1} 張商品圖片${photoColorLabel(photo.colorFamily) ? `，${photoColorLabel(photo.colorFamily)}色` : ''}`} aria-pressed={selectedPhoto?.id === photo.id} onClick={() => setSelectedPhotoId(photo.id)} className={`relative size-12 overflow-hidden rounded-sm border-[1.5px] bg-paper ${selectedPhoto?.id === photo.id ? 'border-ink' : 'border-line'}`}>{photo.url && <img src={photo.url} alt="" className="size-full object-cover" loading="lazy" />}{photoColorLabel(photo.colorFamily) && <span className="absolute inset-x-0 bottom-0 truncate bg-card/90 px-0.5 text-[8px]">{photoColorLabel(photo.colorFamily)}</span>}</button>)}</div>}
-          </div>
-          <div className="flex min-w-0 flex-[1_1_240px] flex-col gap-2.5 md:pt-11">
-            <span className={`inline-flex h-6 items-center gap-1.5 self-start rounded-full px-2.5 text-xs font-medium ${status.className}`}>
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-              {status.label}
-            </span>
-            <h2 className="m-0 font-hd text-[28px] leading-[1.3]">{item.name}</h2>
-            <div className="flex flex-wrap items-baseline gap-3">
-              <span className="font-num text-[26px] font-bold tabular">{formatNT(item.price)}</span>
-            </div>
-            {facts && <span className="text-[13px] text-ink-2">{facts}</span>}
-            {!!item.features?.length && <div role="group" aria-label="商品特徵" className="flex flex-wrap gap-1.5">{item.features.map((feature) => <span key={`${feature.dimension}-${feature.name}`} className="rounded-full bg-tile px-2.5 py-1 text-[11px] text-ink-2">{feature.name}</span>)}</div>}
-            {item.url && (
-              <a href={item.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-8 items-center gap-1 self-start text-[13px]">
-                前往商品頁
-                <span className="sr-only">（另開新視窗）</span>
-                <svg viewBox="0 0 24 24" aria-hidden="true" className="size-3.5 fill-none stroke-current" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round"><path d="M7 17L17 7M9 7h8v8" /></svg>
-              </a>
-            )}
-            {item.sizeNote && <div className="rounded-btn bg-mist-soft px-3.5 py-2.5 text-sm leading-[1.7] text-ink"><span className="mb-1 block text-xs font-medium text-ink-2">尺寸備註</span><MarkdownNote value={item.sizeNote} /></div>}
-            {sizeEntries.length > 0 && <section aria-label="平放尺寸" className="space-y-2 rounded-btn bg-sage-soft p-3 text-sage-ink">
-              <h3 className="m-0 text-xs font-medium">平放尺寸 <span className="font-normal">・cm・{SLOTS.find((slot) => slot.slot === (item.primaryPart ?? item.slot))?.label}</span></h3>
-              <dl className="m-0 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {sizeEntries.map(([key, value]) => <div key={key} className="min-w-0 rounded-sm bg-card/75 px-2.5 py-2">
-                  <dt className="truncate text-[11px] text-ink-2">{FLAT_LABELS[key] ?? key}</dt>
-                  <dd className="m-0 font-num text-sm font-bold tabular text-ink">{formatStretch(value, item.flatStretch?.[key])}<span className="ml-1 text-[10px] font-normal text-ink-3">cm</span></dd>
-                </div>)}
-              </dl>
-            </section>}
-            {materialMix(item).parts.length > 0 && <section aria-label="材質" className="rounded-btn bg-paper p-3">
-              <h3 className="m-0 mb-2 text-xs font-medium text-ink-2">材質 <span className="font-normal">・依比例</span></h3>
-              <MaterialMix material={item.material} materialComposition={item.materialComposition} materialPercentages={item.materialPercentages} />
-            </section>}
-            {item.reason && <div className="mt-1 rounded-btn bg-paper px-3.5 py-2.5 text-sm leading-[1.7] text-ink"><MarkdownNote value={item.reason} /></div>}
-            {extra.length > 0 && (
-              <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13px]">
-                {extra.map(([k, v]) => (
-                  <div key={k} className="contents">
-                    <dt className="text-ink-2">{k}</dt>
-                    <dd className="m-0 min-w-0 text-ink">{v}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
-          </div>
+          ))}
+        </dl>
+      )}
+    </>
+  )
+}
+
+/** 狀態切換、購買明細、衣櫃比對、穿搭建議與動作列（條列詳情與手帳右頁共用） */
+function WishDecision({ item, insights, busy, compareGroups, compareGroupIds, onBought, onStatus, onPutInBasket, onTakeOut, preferredSize, onCompareToggle, onNewCompare }: DecisionProps) {
+  // 購買明細選擇器（B28 B）：點「準備購買」後在狀態列下方展開，按確定才寫入
+  const [picking, setPicking] = useState(false)
+  const activeItem = isActiveWish(item)
+
+  return (
+    <>
+    {activeItem && (
+      <div role="group" aria-label="變更狀態" className="flex flex-wrap items-center gap-2">
+        <span className="text-[13px] text-ink-2">狀態</span>
+        {ACTIVE_STATUSES.map((s) => (
+          <Chip key={s} selected={item.status === s || (s === 'ready' && picking)} disabled={busy} onClick={() => { if (s === 'ready') { setPicking(true); return } setPicking(false); if (item.status !== s) onStatus(s as WishlistInput['status']) }} className="h-11 md:h-9">
+            {WISH_STATUS[s].label}
+          </Chip>
+        ))}
+      </div>
+    )}
+    {picking
+      ? <div className="rounded-card border-t-2 border-ink bg-card px-4 pt-3.5 pb-4 shadow-float"><BuyPickerEditor item={item} variant="strip" preferredSize={preferredSize} saving={busy} onCancel={() => setPicking(false)} onConfirm={(lines) => void onPutInBasket(lines).then((ok) => { if (ok) setPicking(false) })} /></div>
+      : item.status === 'ready' && <BuySummary item={item} lines={effectiveBuyLines(item, preferredSize)} variant="strip" disabled={busy} onAdjust={() => setPicking(true)} onRemove={onTakeOut} />}
+
+    <div className="grid grid-cols-3 gap-2.5">
+      <div className="rounded-tile bg-sage-soft p-3.5 text-sage-ink">
+        <span className="block font-num text-[28px] font-bold tabular">{insights.matchCount}</span>
+        <span className="text-xs">件現有衣物能搭</span>
+      </div>
+      <div className="flex min-w-0 flex-col gap-1.5 rounded-tile bg-mist-soft p-3.5 text-mist-ink">
+        <span className="text-[15px] font-bold sm:text-[17px]">{{ very: '很像', some: '有點像', not: '不太像', few: '依據較少' }[insights.comparison.conclusion]}</span>
+        <span aria-hidden="true" className="flex gap-[3px]">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className={`h-1.5 flex-1 rounded-[2px] ${i <= ['not', 'some', 'very'].indexOf(insights.comparison.conclusion) ? 'bg-mist-deep' : 'bg-mist'}`} />
+          ))}
+        </span>
+        <span className="text-xs">{insights.closest ? `像：${insights.closest.name}` : `衣櫃裡沒有${insights.compareLabel}`}</span>
+        {insights.closest && <span className="text-[11px] leading-4">{insights.comparison.shared.length ? `同：${insights.comparison.shared.join('、')}` : ''}{insights.comparison.different.length ? `${insights.comparison.shared.length ? '；' : ''}不同：${insights.comparison.different.join('、')}` : ''}</span>}
+      </div>
+      <div className="rounded-tile bg-oat-soft p-3.5 text-oat-ink">
+        <span className="block font-num text-[28px] font-bold tabular">{insights.lookCount}</span>
+        <span className="text-xs">套新穿搭可能</span>
+      </div>
+    </div>
+
+    {insights.looks.length > 0 && item.status !== 'bought' && (
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="m-0 font-hd text-[19px]">如果買了，可以這樣穿</h3>
+          <span className="text-xs text-ink-2">依衣櫃自動配對・參考用</span>
         </div>
-
-        <dialog
-          ref={lightboxRef}
-          aria-label="商品圖片放大檢視"
-          onClose={() => setLightboxIndex(null)}
-          onKeyDown={handleLightboxKeyDown}
-          className="fixed inset-0 m-0 hidden h-dvh max-h-none w-screen max-w-none items-center justify-center border-0 bg-transparent p-4 open:flex backdrop:bg-scrim"
-        >
-          {currentLightboxSlide && <div className="relative flex max-h-full max-w-full items-center justify-center">
-            <img src={currentLightboxSlide.url} alt={`${item.name}${currentLightboxSlide.colorFamily ? `・${currentLightboxSlide.colorFamily}` : ''}商品圖片`} className="max-h-[calc(100dvh-5rem)] max-w-[calc(100vw-2rem)] object-contain" />
-            {lightboxSlides.length > 1 && <>
-              <button type="button" aria-label="上一張圖片" onClick={() => moveLightboxImage(-1)} className="absolute left-2 top-1/2 flex size-12 -translate-y-1/2 items-center justify-center rounded-full bg-card/95 text-ink shadow-float sm:-left-16"><Icon name="back" size={24} /></button>
-              <button type="button" aria-label="下一張圖片" onClick={() => moveLightboxImage(1)} className="absolute right-2 top-1/2 flex size-12 -translate-y-1/2 items-center justify-center rounded-full bg-card/95 text-ink shadow-float sm:-right-16"><Icon name="next" size={24} /></button>
-              <p aria-live="polite" className="absolute -bottom-12 left-1/2 m-0 -translate-x-1/2 rounded-full bg-card/95 px-3 py-1 text-sm text-ink">第 {lightboxIndex! + 1} 張／共 {lightboxSlides.length} 張</p>
-            </>}
-            <button type="button" autoFocus aria-label="關閉圖片放大檢視" onClick={() => lightboxRef.current?.close()} className="absolute -right-2 -top-2 flex size-11 items-center justify-center rounded-full bg-card text-ink shadow-float"><Icon name="x" /></button>
-          </div>}
-        </dialog>
-
-        {activeItem && (
-          <div role="group" aria-label="變更狀態" className="flex flex-wrap items-center gap-2">
-            <span className="text-[13px] text-ink-2">狀態</span>
-            {ACTIVE_STATUSES.map((s) => (
-              <Chip key={s} selected={item.status === s || (s === 'ready' && picking)} disabled={busy} onClick={() => { if (s === 'ready') { setPicking(true); return } setPicking(false); if (item.status !== s) onStatus(s as WishlistInput['status']) }} className="h-11 md:h-9">
-                {WISH_STATUS[s].label}
-              </Chip>
-            ))}
-          </div>
-        )}
-        {picking
-          ? <div className="rounded-card border-t-2 border-ink bg-card px-4 pt-3.5 pb-4 shadow-float"><BuyPickerEditor item={item} variant="strip" preferredSize={preferredSize} saving={busy} onCancel={() => setPicking(false)} onConfirm={(lines) => void onPutInBasket(lines).then((ok) => { if (ok) setPicking(false) })} /></div>
-          : item.status === 'ready' && <BuySummary item={item} lines={effectiveBuyLines(item, preferredSize)} variant="strip" disabled={busy} onAdjust={() => setPicking(true)} onRemove={onTakeOut} />}
-
-        <div className="grid grid-cols-3 gap-2.5">
-          <div className="rounded-tile bg-sage-soft p-3.5 text-sage-ink">
-            <span className="block font-num text-[28px] font-bold tabular">{insights.matchCount}</span>
-            <span className="text-xs">件現有衣物能搭</span>
-          </div>
-          <div className="flex min-w-0 flex-col gap-1.5 rounded-tile bg-mist-soft p-3.5 text-mist-ink">
-            <span className="text-[15px] font-bold sm:text-[17px]">{{ very: '很像', some: '有點像', not: '不太像', few: '依據較少' }[insights.comparison.conclusion]}</span>
-            <span aria-hidden="true" className="flex gap-[3px]">
-              {[0, 1, 2].map((i) => (
-                <span key={i} className={`h-1.5 flex-1 rounded-[2px] ${i <= ['not', 'some', 'very'].indexOf(insights.comparison.conclusion) ? 'bg-mist-deep' : 'bg-mist'}`} />
-              ))}
-            </span>
-            <span className="text-xs">{insights.closest ? `像：${insights.closest.name}` : `衣櫃裡沒有${insights.compareLabel}`}</span>
-            {insights.closest && <span className="text-[11px] leading-4">{insights.comparison.shared.length ? `同：${insights.comparison.shared.join('、')}` : ''}{insights.comparison.different.length ? `${insights.comparison.shared.length ? '；' : ''}不同：${insights.comparison.different.join('、')}` : ''}</span>}
-          </div>
-          <div className="rounded-tile bg-oat-soft p-3.5 text-oat-ink">
-            <span className="block font-num text-[28px] font-bold tabular">{insights.lookCount}</span>
-            <span className="text-xs">套新穿搭可能</span>
-          </div>
-        </div>
-
-        {insights.looks.length > 0 && item.status !== 'bought' && (
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="m-0 font-hd text-[19px]">如果買了，可以這樣穿</h3>
-              <span className="text-xs text-ink-2">依衣櫃自動配對・參考用</span>
-            </div>
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-3">
-              {insights.looks.map((cells, index) => (
-                <LookPreview key={index} cells={cells} title={`搭配 ${index + 1}`} />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* 桌面動作列 */}
-        <div className="hidden flex-wrap items-center gap-2 border-t-[1.5px] border-dashed border-line-strong pt-4 md:flex">
-          <DetailActions item={item} busy={busy} compareGroups={compareGroups} compareGroupIds={compareGroupIds} onBought={onBought} onStatus={onStatus} onCompareToggle={onCompareToggle} onNewCompare={onNewCompare} />
-        </div>
-        {activeItem && <span className="-mt-3.5 hidden text-xs text-ink-2 md:block">移至已購買時，名稱、圖片、品牌與尺寸都會帶過去，只需補購買日期與實付價格。</span>}
-
-        {/* 手機：次要動作放內容底部 */}
-        <div className="flex flex-col gap-2 border-t-[1.5px] border-dashed border-line-strong pt-4 md:hidden">
-          {activeItem && <WishlistCompareMenu item={item} groups={compareGroups} groupIds={compareGroupIds} disabled={busy} onToggle={onCompareToggle} onCreate={onNewCompare} />}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-3">
+          {insights.looks.map((cells, index) => (
+            <LookPreview key={index} cells={cells} title={`搭配 ${index + 1}`} />
+          ))}
         </div>
       </div>
+    )}
 
-      {/* 手機：底部固定主要按鈕 */}
-      <div className="fixed inset-x-0 bottom-[calc(72px+env(safe-area-inset-bottom))] z-20 grid grid-cols-[1fr_2fr] gap-2 border-t-[1.5px] border-dashed border-line-strong bg-paper p-3 md:hidden">
-        {item.status === 'bought' ? (
-          <>
-            <span />
-            {item.boughtItemId ? <ButtonLink to={`/closet/${item.boughtItemId}`} variant="primary">到衣櫃查看</ButtonLink> : <ButtonLink to="/closet" variant="primary">到衣櫃查看</ButtonLink>}
-          </>
-        ) : (
-          <>
-            <Button variant="secondary" disabled={busy} onClick={onEdit}>編輯</Button>
-            {item.status === 'dropped' ? (
-              <Button variant="primary" disabled={busy} onClick={() => onStatus('considering')}>重新考慮</Button>
-            ) : (
-              <Button variant="primary" disabled={busy} onClick={onBought}><Icon name="check" />移至已購買</Button>
-            )}
-          </>
-        )}
-      </div>
-    </section>
+    {/* 桌面動作列 */}
+    <div className="hidden flex-wrap items-center gap-2 border-t-[1.5px] border-dashed border-line-strong pt-4 md:flex">
+      <DetailActions item={item} busy={busy} compareGroups={compareGroups} compareGroupIds={compareGroupIds} onBought={onBought} onStatus={onStatus} onCompareToggle={onCompareToggle} onNewCompare={onNewCompare} />
+    </div>
+    {activeItem && <span className="-mt-3.5 hidden text-xs text-ink-2 md:block">移至已購買時，名稱、圖片、品牌與尺寸都會帶過去，只需補購買日期與實付價格。</span>}
+
+    {/* 手機：次要動作放內容底部 */}
+    <div className="flex flex-col gap-2 border-t-[1.5px] border-dashed border-line-strong pt-4 md:hidden">
+      {activeItem && <WishlistCompareMenu item={item} groups={compareGroups} groupIds={compareGroupIds} disabled={busy} onToggle={onCompareToggle} onCreate={onNewCompare} />}
+    </div>
+    </>
   )
 }
 

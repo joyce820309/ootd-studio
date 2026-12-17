@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { INLINE_FORMAT_HINT, renderInline } from '@/lib/inlineMarkdown'
 
 type NoteBlock =
   | { kind: 'paragraph'; lines: string[] }
@@ -14,22 +14,6 @@ function listText(line: string, kind: NoteBlock['kind']) {
   return kind === 'unordered'
     ? line.replace(/^\s*[-*]\s+/, '')
     : line.replace(/^\s*\d+\s+/, '')
-}
-
-function renderInline(text: string): ReactNode[] {
-  const parts: ReactNode[] = []
-  const pattern = /(\*\*.+?\*\*|__.+?__)/g
-  let cursor = 0
-  let match: RegExpExecArray | null
-
-  while ((match = pattern.exec(text))) {
-    if (match.index > cursor) parts.push(text.slice(cursor, match.index))
-    parts.push(<strong key={`${match.index}-${match[0]}`}>{match[0].slice(2, -2)}</strong>)
-    cursor = match.index + match[0].length
-  }
-
-  if (cursor < text.length) parts.push(text.slice(cursor))
-  return parts
 }
 
 function parseBlocks(value: string): NoteBlock[] {
@@ -123,7 +107,7 @@ export function MarkdownNoteField({
         className={className}
       />
       <p id={helpId} className="m-0 text-xs leading-5 text-ink-2">
-        Enter 換行；支援 <strong>粗體</strong>（**文字**）、- 項目、1 有序項目。
+        Enter 換行；支援 {INLINE_FORMAT_HINT}、- 項目、1 有序項目。
       </p>
     </div>
   )

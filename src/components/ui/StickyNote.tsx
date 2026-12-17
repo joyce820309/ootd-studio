@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } f
 import { Button } from './Button'
 import { Icon } from './Icon'
 import { TiltLabel } from './Paper'
+import { INLINE_FORMAT_HINT, renderInline } from '@/lib/inlineMarkdown'
 
 /**
  * 便利貼 StickyNote（設計稿 B19：design/general/B-StickyNote.dc.html）
@@ -109,20 +110,6 @@ const AUTO_TAPE: Record<StickyNoteTone, TapeTone> = {
 const LABEL_ACCENT: Record<StickyNoteTone, 'mist' | 'sage' | 'rose' | 'oat'> = { mist: 'mist', sage: 'sage', rose: 'rose', oat: 'oat', lavender: 'mist' }
 
 /* ── 工具 ──────────────────────────────────────────── */
-
-function renderInline(text: string): ReactNode[] {
-  const parts: ReactNode[] = []
-  const pattern = /\*\*(.+?)\*\*/g
-  let cursor = 0
-  let match: RegExpExecArray | null
-  while ((match = pattern.exec(text))) {
-    if (match.index > cursor) parts.push(text.slice(cursor, match.index))
-    parts.push(<b key={match.index} className="font-bold">{match[1]}</b>)
-    cursor = match.index + match[0].length
-  }
-  if (cursor < text.length) parts.push(text.slice(cursor))
-  return parts
-}
 
 type Block = { kind: 'list'; lines: string[] } | { kind: 'p'; lines: string[] }
 
@@ -408,7 +395,7 @@ export function StickyNote({
         </div>
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
           <span id={`${textareaId}-hint`} className="min-w-0 flex-1 text-xs text-(--note-accent)">
-            「- 」開頭會變成清單
+            「- 」開頭會變成清單；{INLINE_FORMAT_HINT}
           </span>
           <Button variant="ghost" className="h-10! px-2.5! text-(--note-title)!" onClick={cancelEdit} disabled={saving}>
             取消

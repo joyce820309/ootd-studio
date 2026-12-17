@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>草稿・選購清單 A：雙欄各自捲動（split-pane）</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=LXGW+Marker+Gothic&family=Chiron+GoRound+TC:wght@400;500;700&family=Nunito:wght@500;600;700&display=swap">
+<style>
+/* ── 草稿專用值（tokens.css 沒有對應） ───────────────────────── */
+:root {
+  /* 草稿工具列底色：草稿外框用，不進 App */
+  --draft-toolbar: rgb(59 47 37 / 0.92);
+  /* 清單欄寬：桌機 1440 時給清單 400px，其餘給詳情 */
+  --draft-list-w: 400px;
+}
+
+/* ── 以下複製自 src/styles/tokens.css 的 @theme（名稱保持一致） ── */
+:root {
+  --color-paper: #FBF4E8;
+  --color-card: #FFFCF6;
+  --color-apricot: #F6E9D3;
+  --color-tile: #F3E7D4;
+  --color-line: #EADCC6;
+  --color-line-strong: #D9C7AC;
+  --color-ink: #3B2F25;
+  --color-ink-2: #5A4A3C;
+  --color-ink-3: #74624F;
+  --color-scrim: rgb(59 47 37 / 0.42);
+  --color-oat: #F2CF8E;
+  --color-oat-edge: #E2B866;
+  --color-oat-soft: #F6E7C6;
+  --color-oat-deep: #7C5A1E;
+  --color-oat-ink: #5A3F12;
+  --color-oat-wash: rgb(240 196 118 / 0.55);
+  --color-mist: #A9C6CF;
+  --color-mist-soft: #DCE8EC;
+  --color-mist-deep: #3E6270;
+  --color-mist-ink: #24424D;
+  --color-mist-wash: rgb(150 186 198 / 0.55);
+  --color-rose: #E2B4A8;
+  --color-rose-soft: #F4DDD6;
+  --color-rose-deep: #8E4A3E;
+  --color-rose-ink: #5E2E25;
+  --color-rose-wash: rgb(222 166 152 / 0.5);
+  --color-sage: #B7CBB0;
+  --color-sage-soft: #E6EEE2;
+  --color-sage-deep: #4A6245;
+  --color-sage-ink: #2E3F2B;
+  --color-sage-wash: rgb(167 192 158 / 0.6);
+  --color-lavender-soft: #EEE8F5;
+  --color-lavender-ink: #4E3F63;
+  --color-note-lavender-grid: rgb(142 122 166 / 0.13);
+  --color-washi-peach: rgb(240 184 170 / 0.6);
+  --color-washi-oat: rgb(240 196 118 / 0.62);
+  --color-note-mist-text: #24323A;
+  --color-card-selected: #FFF9EE;
+  --color-status-ok-bg: #DCE7D8;
+  --color-status-ok-fg: #3F5A3B;
+  --font-sans: "Chiron GoRound TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-hd: "LXGW Marker Gothic", "Chiron GoRound TC", sans-serif;
+  --font-num: "Nunito", "Chiron GoRound TC", sans-serif;
+  --font-logo: "Fredoka", "Chiron GoRound TC", sans-serif;
+  --radius-tag: 3px;
+  --radius-sm: 8px;
+  --radius-btn: 10px;
+  --radius-tile: 12px;
+  --radius-card: 14px;
+  --radius-block: 20px;
+  --shadow-paper: 0 1px 0 rgb(59 47 37 / 0.05), 0 12px 24px -14px rgb(59 47 37 / 0.22);
+  --shadow-sticker: 0 2px 4px rgb(59 47 37 / 0.14);
+  --shadow-float: 0 14px 30px -10px rgb(59 47 37 / 0.45);
+  --shadow-sheet: 0 -14px 30px rgb(59 47 37 / 0.16);
+}
+
+* { box-sizing: border-box; font-synthesis-weight: none; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--color-paper); color: var(--color-ink); font: 400 14px/1.5 var(--font-sans); }
+button { font: inherit; color: inherit; }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.hd { font-family: var(--font-hd); font-weight: 400; }
+:focus-visible { outline: 2.5px solid var(--color-mist-deep); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* ── 草稿外框：模擬 1440／390 ─────────────────────────────────── */
+.stage { height: 100%; display: flex; justify-content: center; }
+.frame { width: 100%; height: 100%; display: flex; flex-direction: column; background: var(--color-paper); overflow: hidden; }
+body.is-mobile .stage { padding: 16px 0 72px; background: var(--color-tile); }
+body.is-mobile .frame { width: 390px; border-radius: 28px; box-shadow: var(--shadow-float); }
+
+.draft-bar { position: fixed; left: 16px; bottom: 16px; z-index: 99; display: flex; gap: 4px; align-items: center; padding: 6px; border-radius: 14px; background: var(--draft-toolbar); color: var(--color-paper); font-size: 12px; box-shadow: var(--shadow-float); }
+.draft-bar span { padding: 0 8px; opacity: .8; }
+.draft-bar button { min-height: 32px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: inherit; cursor: pointer; }
+.draft-bar button[aria-pressed="true"] { background: var(--color-oat); color: var(--color-ink); }
+.draft-bar i { width: 1px; height: 18px; background: currentColor; opacity: .3; margin: 0 4px; }
+
+/* ── App 頁首（簡化，同 AppHeader） ────────────────────────────── */
+.app-header { flex: none; height: 64px; display: flex; align-items: center; gap: 24px; padding: 0 28px; border-bottom: 1.5px dashed var(--color-line-strong); }
+.logo { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; background: var(--color-oat); border-radius: var(--radius-tag); font: 600 20px var(--font-logo); rotate: -2deg; box-shadow: var(--shadow-sticker); }
+.nav { display: flex; gap: 4px; margin-inline: auto; }
+.nav a { padding: 8px 12px; color: var(--color-ink-2); text-decoration: none; font-weight: 500; }
+.nav a[aria-current] { color: var(--color-ink); box-shadow: inset 0 -3px 0 var(--color-oat); }
+.avatar { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--color-ink); display: grid; place-items: center; font: 600 13px var(--font-num); }
+
+/* ── 共用頁首 wishlist-bar ────────────────────────────────────── */
+.shell { flex: 1; min-height: 0; width: 100%; max-width: 1360px; margin-inline: auto; padding: 16px clamp(16px, 3vw, 40px) 0; display: flex; flex-direction: column; gap: 14px; }
+.wbar { flex: none; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.tilt { display: inline-flex; align-items: center; height: 38px; padding: 0 16px; background: var(--color-rose); border-radius: var(--radius-tag); font: 400 20px var(--font-hd); rotate: -2deg; box-shadow: var(--shadow-sticker); margin: 0; }
+.tabs { display: inline-flex; padding: 4px; border-radius: 12px; background: var(--color-tile); }
+.tabs a { min-height: 36px; padding: 0 16px; display: grid; place-items: center; border-radius: 9px; color: var(--color-ink-2); text-decoration: none; font-weight: 500; }
+.tabs a[aria-current] { background: var(--color-card); color: var(--color-ink); box-shadow: var(--shadow-sticker); }
+.stats { color: var(--color-ink-2); }
+.search { margin-left: auto; display: flex; align-items: center; gap: 8px; width: 320px; height: 44px; padding: 0 14px; border: 1.5px solid var(--color-line-strong); border-radius: var(--radius-btn); background: var(--color-card); color: var(--color-ink-3); }
+.search input { border: 0; background: none; font: inherit; color: var(--color-ink); width: 100%; outline: none; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: var(--radius-btn); border: 1.5px solid var(--color-line-strong); background: var(--color-card); font-weight: 500; cursor: pointer; white-space: nowrap; }
+.btn--oat { background: var(--color-oat); border-color: var(--color-oat-edge); }
+.btn--ghost { border-color: transparent; background: transparent; color: var(--color-ink-2); }
+.icon-btn { width: 44px; height: 44px; padding: 0; }
+
+/* ── 工作區：清單與詳情各自捲動（本草稿的重點） ─────────────────── */
+.workspace { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--draft-list-w) minmax(0, 1fr); gap: 20px; }
+
+/* 左：清單欄 */
+.list-pane { min-height: 0; display: flex; flex-direction: column; border-radius: var(--radius-block) var(--radius-block) 0 0; background: var(--color-apricot); }
+.list-head { flex: none; padding: 14px 14px 10px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1.5px dashed var(--color-line-strong); }
+.seg { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: var(--color-tile); }
+.seg button { flex: 1; min-height: 36px; border: 0; border-radius: 9px; background: transparent; color: var(--color-ink-2); font-size: 13px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.seg button[aria-pressed="true"] { background: var(--color-card); color: var(--color-ink); box-shadow: var(--shadow-sticker); }
+.seg .n { font-size: 12px; color: var(--color-ink-3); }
+.chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.chip { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--color-line-strong); background: var(--color-card); font-size: 13px; font-weight: 500; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-paper); }
+.chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+.list-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--color-ink-2); }
+
+.list-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px 10px 80px; scroll-padding: 10px; position: relative; }
+.group-h { position: sticky; top: -10px; z-index: 2; margin: 0 -10px; padding: 8px 14px 6px; background: var(--color-apricot); font-size: 12px; font-weight: 700; color: var(--color-ink-2); display: flex; align-items: center; gap: 6px; }
+.group-h .dot { width: 8px; height: 8px; border-radius: 50%; }
+.rows { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+
+/* 精簡卡片：一列約 92px，一屏約 8 件 */
+.row { width: 100%; display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 12px 8px 8px; border: 1.5px solid transparent; border-radius: var(--radius-tile); background: var(--color-card); text-align: left; cursor: pointer; position: relative; }
+.row:hover { border-color: var(--color-line-strong); }
+.row[aria-current="true"] { border: 2px solid var(--color-ink); background: var(--color-card-selected); }
+.row[aria-current="true"]::before { content: ""; position: absolute; left: -7px; top: 50%; width: 22px; height: 14px; translate: 0 -50%; rotate: -8deg; background: var(--color-washi-oat); mix-blend-mode: multiply; border-radius: 2px; }
+.row.is-dropped { opacity: .7; }
+.thumb { width: 60px; aspect-ratio: 4/5; border-radius: var(--radius-sm); display: grid; place-items: center; }
+.thumb svg { width: 78%; height: 78%; }
+.row-main { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.row-name { font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-sub { font-size: 12px; color: var(--color-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-end { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.price { font: 700 14px var(--font-num); font-variant-numeric: tabular-nums; }
+.status { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.s-considering { background: var(--color-tile); color: var(--color-ink-2); }
+.s-ready { background: var(--color-sage-soft); color: var(--color-status-ok-fg); }
+.s-bought { background: var(--color-mist-soft); color: var(--color-mist-ink); }
+.s-dropped { background: var(--color-rose-soft); color: var(--color-rose-deep); }
+
+/* 選中項目捲出畫面時的「回到目前這件」 */
+.jump { position: sticky; bottom: 0; z-index: 3; display: none; margin: 8px auto 0; width: max-content; max-width: 100%; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--color-ink); color: var(--color-paper); font-size: 13px; cursor: pointer; box-shadow: var(--shadow-float); }
+.jump.is-shown { display: inline-flex; }
+.jump b { font-weight: 500; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 右：詳情欄 */
+.detail-pane { min-height: 0; display: flex; flex-direction: column; border-radius: var(--radius-block) var(--radius-block) 0 0; background: var(--color-card); box-shadow: var(--shadow-paper); position: relative; }
+.detail-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1.5px dashed var(--color-line-strong); }
+.pager { display: flex; align-items: center; gap: 2px; }
+.pager .num { min-width: 64px; text-align: center; font-size: 13px; color: var(--color-ink-2); }
+.head-name { flex: 1; min-width: 0; font-size: 13px; color: var(--color-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0; transition: opacity .15s; }
+.detail-pane.is-scrolled .head-name { opacity: 1; }
+.link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px; color: var(--color-mist-deep); text-decoration: none; font-size: 13px; font-weight: 500; }
+.link .ic { width: 16px; height: 16px; }
+.kbd { font: 500 11px var(--font-num); padding: 1px 5px; border: 1px solid var(--color-line-strong); border-radius: 4px; color: var(--color-ink-3); }
+
+.detail-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px 28px 96px; }
+.detail { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 32px; align-items: start; }
+.photos { position: sticky; top: 0; display: flex; flex-direction: column; gap: 10px; }
+.photo-main { position: relative; aspect-ratio: 4/5; border-radius: var(--radius-card); display: grid; place-items: center; }
+.photo-main svg { width: 74%; height: 74%; }
+.photo-main::before { content: ""; position: absolute; top: -10px; left: 40px; width: 84px; height: 22px; rotate: -4deg; background: var(--color-rose-wash); mix-blend-mode: multiply; border-radius: 2px; }
+.thumbs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.thumbs button { aspect-ratio: 1; border-radius: var(--radius-sm); border: 1.5px solid var(--color-line); padding: 0; cursor: pointer; display: grid; place-items: center; }
+.thumbs button[aria-pressed="true"] { border-color: var(--color-ink); }
+.thumbs svg { width: 70%; height: 70%; }
+
+.info { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.title { margin: 0; font: 400 30px/1.25 var(--font-hd); }
+.big-price { font: 700 26px var(--font-num); font-variant-numeric: tabular-nums; }
+.meta { color: var(--color-ink-2); font-size: 13px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.note { position: relative; padding: 14px 16px; border-radius: var(--radius-tile); background: var(--color-mist-soft); color: var(--color-note-mist-text); }
+.note h3, .card h3, .sizes h3 { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: var(--color-ink-2); }
+.sizes { padding: 14px 16px; border-radius: var(--radius-tile); background-color: var(--color-lavender-soft); background-image: linear-gradient(var(--color-note-lavender-grid) 1px, transparent 1px), linear-gradient(90deg, var(--color-note-lavender-grid) 1px, transparent 1px); background-size: 22px 22px; color: var(--color-lavender-ink); position: relative; }
+.sizes::before { content: ""; position: absolute; top: -9px; right: 28px; width: 70px; height: 20px; rotate: 4deg; background: var(--color-washi-peach); mix-blend-mode: multiply; }
+.sizes h3 { color: var(--color-lavender-ink); }
+.dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+.dl div { padding: 8px 10px; background: var(--color-card); border-radius: var(--radius-sm); }
+.dl dt { font-size: 12px; color: var(--color-ink-2); }
+.dl dd { margin: 0; font: 700 16px var(--font-num); }
+.dl dd small { font-weight: 500; font-size: 12px; color: var(--color-ink-3); }
+.card { padding: 14px 16px; border-radius: var(--radius-tile); border: 1.5px dashed var(--color-line-strong); }
+.bar { display: flex; gap: 2px; height: 10px; border-radius: 999px; overflow: hidden; margin: 6px 0 8px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; }
+.legend span::before { content: "● "; color: var(--c); }
+.colors { display: flex; gap: 8px; flex-wrap: wrap; }
+.color { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px 0 6px; border-radius: 999px; border: 1.5px solid var(--color-line-strong); font-size: 13px; }
+.color i { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+/* 切換時：詳情淡入（尊重減少動態） */
+.detail.is-enter { animation: enter .18s ease-out; }
+@keyframes enter { from { opacity: 0; translate: 0 6px; } }
+@media (prefers-reduced-motion: reduce) { .detail.is-enter { animation: none; } .head-name { transition: none; } }
+
+/* 狀態 */
+.state { margin: 40px auto; max-width: 320px; text-align: center; color: var(--color-ink-2); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.state .tilt { font-size: 18px; background: var(--color-oat); }
+.skel { height: 76px; border-radius: var(--radius-tile); background: var(--color-tile); }
+.skel-detail { height: 420px; border-radius: var(--radius-card); background: var(--color-tile); }
+
+/* ── 手機 390：清單整頁，點了以整頁蓋上詳情（可上下件翻） ──────── */
+body.is-mobile .app-header { height: 52px; padding: 0 16px; }
+body.is-mobile .nav, body.is-mobile .search, body.is-mobile .stats, body.is-mobile .hide-m { display: none; }
+body.is-mobile .shell { padding: 10px 12px 0; gap: 10px; }
+body.is-mobile .wbar { gap: 8px; }
+body.is-mobile .tilt { font-size: 18px; height: 34px; }
+body.is-mobile .workspace { grid-template-columns: minmax(0, 1fr); position: relative; }
+body.is-mobile .seg button { font-size: 12px; padding: 0 4px; }
+body.is-mobile .list-meta span:last-child { display: none; }
+body.is-mobile .list-pane { border-radius: 16px 16px 0 0; }
+body.is-mobile .list-scroll { padding-bottom: 96px; }
+body.is-mobile .detail-pane { position: absolute; inset: 0; z-index: 5; border-radius: 16px 16px 0 0; translate: 100% 0; visibility: hidden; transition: translate .2s ease-out, visibility .2s; }
+body.is-mobile .detail-pane.is-open { translate: 0 0; visibility: visible; }
+body.is-mobile .detail-scroll { padding: 16px 16px 120px; }
+body.is-mobile .detail { grid-template-columns: 1fr; gap: 16px; }
+body.is-mobile .photos { position: static; }
+body.is-mobile .two { grid-template-columns: 1fr; }
+body.is-mobile .back-m { display: inline-flex; }
+.back-m { display: none; }
+@media (prefers-reduced-motion: reduce) { body.is-mobile .detail-pane { transition: none; } }
+
+/* 閱讀模式切換：條列（A）｜手帳（B），記住上次選的 */
+.mode { display: inline-flex; padding: 3px; border-radius: 12px; border: 1.5px dashed var(--color-line-strong); }
+.mode a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 9px; color: var(--color-ink-2); text-decoration: none; font-size: 13px; font-weight: 500; }
+.mode a[aria-current="true"] { background: var(--color-oat-soft); color: var(--color-oat-ink); }
+.mode .ic { width: 18px; height: 18px; }
+body.is-mobile .mode span { display: none; }
+body.is-mobile .mode a { min-width: 44px; justify-content: center; padding: 0 8px; }
+</style>
+</head>
+<body>
+<div class="stage"><div class="frame">
+
+  <header class="app-header">
+    <span class="logo">My Closet</span>
+    <nav class="nav" aria-label="主要導覽">
+      <a href="#">首頁</a><a href="#">我的衣櫃</a><a href="#">今日搭配</a><a href="#">搭配工作台</a><a href="#">穿搭日記</a><a href="#" aria-current="page">選購清單</a>
+    </nav>
+    <span class="avatar" aria-label="個人資料">J</span>
+  </header>
+
+  <main class="shell">
+    <div class="wbar">
+      <h1 class="tilt">選購清單</h1>
+      <nav class="tabs" aria-label="選購清單分頁"><a href="#" aria-current="page">清單</a><a href="#">比較</a></nav>
+      <div class="mode" role="group" aria-label="閱讀模式">
+        <a href="./split-pane.html" aria-current="true" title="條列模式（A）"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>條列</span></a>
+        <a href="./index-spread.html"  title="手帳模式（B）"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12M9 8h6"/></svg><span>手帳</span></a>
+      </div>
+      <span class="stats">進行中 <b class="num" id="active-count">0</b> 件・預估合計 <b class="num" id="active-sum">NT$0</b></span>
+      <label class="search"><svg class="ic" viewBox="0 0 24 24"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg><span class="sr-only">搜尋</span><input id="q" placeholder="搜尋名稱、店家或編號"></label>
+      <button class="btn hide-m" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>選取</button>
+      <button class="btn btn--oat" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="hide-m">加入選購</span><span class="sr-only">加入選購</span></button>
+    </div>
+
+    <div class="workspace">
+      <!-- 左：清單（自己捲動，篩選固定在欄頂） -->
+      <section class="list-pane" aria-label="候選清單">
+        <div class="list-head">
+          <div class="seg" role="group" aria-label="狀態" id="status-seg"></div>
+          <div class="chips" role="group" aria-label="部位" id="part-chips"></div>
+          <div class="list-meta"><span id="list-count"></span><span>依部位分組・<span class="kbd">J</span> <span class="kbd">K</span> 上下件</span></div>
+        </div>
+        <div class="list-scroll" id="list-scroll" tabindex="-1">
+          <div id="list"></div>
+          <button type="button" class="jump" id="jump"><svg class="ic" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M12 19V5M5 12l7-7 7 7"/></svg>回到目前這件：<b id="jump-name"></b></button>
+        </div>
+      </section>
+
+      <!-- 右：詳情（自己捲動，換件時回到頂端） -->
+      <section class="detail-pane" id="detail-pane" aria-label="候選詳情">
+        <div class="detail-head">
+          <button type="button" class="btn btn--ghost icon-btn back-m" id="back" aria-label="回清單"><svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <div class="pager">
+            <button type="button" class="btn btn--ghost icon-btn" id="prev" aria-label="上一件（K）"><svg class="ic" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+            <span class="num" id="pos" aria-live="polite"></span>
+            <button type="button" class="btn btn--ghost icon-btn" id="next" aria-label="下一件（J）"><svg class="ic" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+          </div>
+          <span class="head-name" id="head-name"></span>
+          <a class="link hide-m" href="#">開完整頁面<svg class="ic" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M18 14v5H5V6h5"/></svg></a>
+          <button type="button" class="btn"><svg class="ic" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>編輯</button>
+          <button type="button" class="btn btn--ghost icon-btn" aria-label="更多動作"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button>
+        </div>
+        <div class="detail-scroll" id="detail-scroll" tabindex="-1">
+          <div id="detail"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div></div>
+
+<div class="draft-bar" role="toolbar" aria-label="草稿工具列">
+  <span>草稿 A・示範資料</span>
+  <button type="button" data-view="desktop" aria-pressed="true">桌面 1440</button>
+  <button type="button" data-view="mobile" aria-pressed="false">手機 390</button>
+  <i></i>
+  <button type="button" data-state="normal" aria-pressed="true">正常</button>
+  <button type="button" data-state="empty" aria-pressed="false">空狀態</button>
+  <button type="button" data-state="loading" aria-pressed="false">載入中</button>
+  <button type="button" data-state="error" aria-pressed="false">錯誤</button>
+</div>
+
+<script>
+/* 示範資料（欄位對應 WishlistItem；不是真實商品） */
+const PARTS = {
+  outer: { label: '外套', dot: 'var(--color-mist)', soft: 'var(--color-mist-soft)' },
+  top: { label: '上衣', dot: 'var(--color-oat)', soft: 'var(--color-oat-soft)' },
+  bottom: { label: '下身', dot: 'var(--color-sage)', soft: 'var(--color-sage-soft)' },
+  bag: { label: '包包', dot: 'var(--color-rose)', soft: 'var(--color-rose-soft)' },
+  acc: { label: '配件', dot: 'var(--color-oat-edge)', soft: 'var(--color-apricot)' },
+}
+const STATUS = { considering: '考慮中', ready: '準備購買', bought: '已購買', dropped: '已放棄' }
+const ITEMS = [
+  { id: 1, name: '半領抓褶磨毛上衣', shop: "That's mine.", size: 'F', part: 'top', type: '針織・毛衣', price: 769, status: 'ready', colors: [['奶白', '#F1EBDD'], ['灰色', '#A7A9AC']], mat: [['聚酯', 95, 'var(--color-mist)'], ['彈性', 5, 'var(--color-rose)']], flat: [['肩寬', 39], ['袖長', 61], ['胸寬', 43], ['衣長', 48]], note: 'Model 161cm/50kg\n肩寬 38 腰圍 68 肚臍圍 75 臀圍 90 大腿圍 50', added: '11/19' },
+  { id: 2, name: '絨面高級斜紋魚尾長裙', shop: '日和衣舍', size: '尚未決定', part: 'bottom', type: '長裙', price: 1406, status: 'ready', colors: [['灰黑', '#4A4A4C'], ['米杏', '#D9C6A6']], mat: [['聚酯', 95, 'var(--color-mist)'], ['彈性', 5, 'var(--color-rose)']], flat: [['腰寬', '32↔42'], ['臀寬', 45], ['裙長', 86]], note: '模特兒 165cm 穿 M，到腳踝上方', added: '11/18' },
+  { id: 3, name: '#770552 本檔必收高彈寬鬆緊直筒褲', shop: '尚未決定', size: 'S–L', part: 'bottom', type: '長褲', price: 590, status: 'ready', colors: [['灰', '#8D8E90'], ['黑', '#2C2B2A']], mat: [['棉', 70, 'var(--color-oat)'], ['聚酯', 30, 'var(--color-mist)']], flat: [['腰寬', '30↔40'], ['臀寬', 50], ['褲長', 100]], note: '', added: '11/18' },
+  { id: 4, name: '#66936 全鬆緊抽繩羊絨顯瘦車線直筒褲', shop: 'As.Hine', size: 'M–XL', part: 'bottom', type: '長褲', price: 590, status: 'considering', colors: [['黑', '#2C2B2A'], ['杏', '#E4D3B5']], mat: [['羊絨', 20, 'var(--color-oat)'], ['聚酯', 80, 'var(--color-mist)']], flat: [['腰寬', '33↔44'], ['褲長', 98]], note: '', added: '11/17' },
+  { id: 5, name: '霧面短版鋪棉外套', shop: 'Morning Lab', size: 'M', part: 'outer', type: '鋪棉外套', price: 1280, status: 'considering', colors: [['霧藍', '#8FA9B5']], mat: [['尼龍', 100, 'var(--color-mist)']], flat: [['肩寬', 52], ['衣長', 55]], note: '落肩，內搭針織也不卡', added: '11/16' },
+  { id: 6, name: '羊毛混紡長版大衣', shop: '日和衣舍', size: 'S', part: 'outer', type: '大衣', price: 2980, status: 'considering', colors: [['燕麥', '#CDB792'], ['深咖', '#5B4636']], mat: [['羊毛', 50, 'var(--color-oat)'], ['聚酯', 50, 'var(--color-mist)']], flat: [['肩寬', 42], ['袖長', 60], ['衣長', 110]], note: '', added: '11/15' },
+  { id: 7, name: '法式方領泡泡袖上衣', shop: '小日子選物', size: 'F', part: 'top', type: '襯衫', price: 690, status: 'considering', colors: [['白', '#F7F4EE']], mat: [['棉', 100, 'var(--color-oat)']], flat: [['胸寬', 48], ['衣長', 50]], note: '', added: '11/14' },
+  { id: 8, name: '坑條高領內搭', shop: "That's mine.", size: 'F', part: 'top', type: '內搭', price: 390, status: 'ready', colors: [['奶茶', '#C8A98A'], ['黑', '#2C2B2A']], mat: [['棉', 92, 'var(--color-oat)'], ['彈性', 8, 'var(--color-rose)']], flat: [['胸寬', 40], ['衣長', 56]], note: '', added: '11/13' },
+  { id: 9, name: '拼色條紋針織開襟', shop: 'Morning Lab', size: 'F', part: 'top', type: '針織・開襟', price: 1080, status: 'bought', colors: [['藍白', '#9DB3C4']], mat: [['棉', 60, 'var(--color-oat)'], ['壓克力', 40, 'var(--color-sage)']], flat: [['肩寬', 50], ['衣長', 58]], note: '', added: '11/10' },
+  { id: 10, name: '牛仔高腰寬褲', shop: '小日子選物', size: 'M', part: 'bottom', type: '長褲', price: 890, status: 'considering', colors: [['淺藍', '#9DB4CC']], mat: [['棉', 98, 'var(--color-oat)'], ['彈性', 2, 'var(--color-rose)']], flat: [['腰寬', 34], ['褲長', 102]], note: '', added: '11/09' },
+  { id: 11, name: '百褶燈芯絨半裙', shop: '日和衣舍', size: 'S', part: 'bottom', type: '中長裙', price: 980, status: 'dropped', colors: [['焦糖', '#B07A4A']], mat: [['棉', 100, 'var(--color-oat)']], flat: [['腰寬', 33], ['裙長', 72]], note: '', added: '11/05' },
+  { id: 12, name: '麂皮托特包', shop: 'Morning Lab', size: '—', part: 'bag', type: '托特包', price: 1580, status: 'considering', colors: [['可可', '#7A5A44']], mat: [['聚酯', 100, 'var(--color-mist)']], flat: [['寬', 38], ['高', 30]], note: '', added: '11/03' },
+  { id: 13, name: '珍珠髮夾三入組', shop: '小日子選物', size: '—', part: 'acc', type: '髮飾', price: 290, status: 'ready', colors: [['珍珠白', '#F2EEE6']], mat: [], flat: [], note: '', added: '11/02' },
+  { id: 14, name: '輕量防潑水風衣', shop: 'As.Hine', size: 'M', part: 'outer', type: '風衣', price: 1880, status: 'considering', colors: [['卡其', '#C2A878']], mat: [['聚酯', 100, 'var(--color-mist)']], flat: [['肩寬', 44], ['衣長', 98]], note: '', added: '10/30' },
+]
+
+/* 衣物剪影（代替照片） */
+const SHAPES = {
+  top: 'M8 4l4 2 4-2 5 4-3 4-2-1v10H8V11l-2 1-3-4z',
+  outer: 'M8 3l4 3 4-3 5 4-2 4-2-1v11h-4V9l-1-2-1 2v11H7V10l-2 1-2-4z',
+  bottom: 'M7 3h10l1 18h-4l-2-11-2 11H6z',
+  bag: 'M5 9h14l-1 11H6zM9 9V7a3 3 0 0 1 6 0v2',
+  acc: 'M6 12a2 2 0 1 0 0-.01M12 12a2 2 0 1 0 0-.01M18 12a2 2 0 1 0 0-.01',
+}
+const garment = (it, i = 0) => {
+  const hex = it.colors[i % it.colors.length]?.[1] ?? 'var(--color-tile)'
+  const d = it.type.includes('裙') ? 'M8 3h8l3 18H5z' : SHAPES[it.part]
+  return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="${hex}" stroke="var(--color-ink)" stroke-opacity=".35" stroke-width=".6" stroke-linejoin="round"/></svg>`
+}
+const nt = (n) => 'NT$' + n.toLocaleString('en-US')
+
+/* 狀態 */
+let status = 'all', part = 'all', query = '', currentId = 1, pageState = 'normal'
+const $ = (id) => document.getElementById(id)
+
+function filtered() {
+  return ITEMS.filter((it) => (status === 'all' || it.status === status) && (part === 'all' || it.part === part) && (!query || (it.name + it.shop).includes(query)))
+}
+
+function renderFilters() {
+  const byStatus = ITEMS.filter((it) => part === 'all' || it.part === part)
+  const seg = [['all', '全部'], ['considering', '考慮中'], ['ready', '準備購買'], ['bought', '已購買']]
+  $('status-seg').innerHTML = seg.map(([k, l]) => `<button type="button" aria-pressed="${status === k}" data-status="${k}">${l}<span class="n num">${byStatus.filter((it) => k === 'all' || it.status === k).length}</span></button>`).join('')
+  const byPart = ITEMS.filter((it) => status === 'all' || it.status === status)
+  $('part-chips').innerHTML = [['all', { label: '全部部位' }], ...Object.entries(PARTS)].map(([k, p]) => `<button type="button" class="chip" aria-pressed="${part === k}" data-part="${k}">${p.dot ? `<span class="dot" style="background:${p.dot}"></span>` : ''}${p.label} <span class="num">${byPart.filter((it) => k === 'all' || it.part === k).length}</span></button>`).join('')
+  const active = ITEMS.filter((it) => it.status === 'considering' || it.status === 'ready')
+  $('active-count').textContent = active.length
+  $('active-sum').textContent = nt(active.reduce((s, it) => s + it.price, 0))
+}
+
+function renderList() {
+  const list = filtered()
+  $('list-count').textContent = `${list.length} 件`
+  if (pageState === 'loading') { $('list').innerHTML = '<div class="rows">' + '<div class="skel"></div>'.repeat(7) + '</div>'; return }
+  if (pageState === 'error') { $('list').innerHTML = '<div class="state"><span class="tilt">讀不到清單</span>網路好像斷了，資料都還在。<button class="btn" type="button">再試一次</button></div>'; return }
+  if (pageState === 'empty' || !list.length) { $('list').innerHTML = '<div class="state"><span class="tilt">這裡還空空的</span>換個篩選，或把網拍看到的候選加進來。<button class="btn btn--oat" type="button">加入選購</button></div>'; return }
+  const groups = Object.keys(PARTS).map((k) => [k, list.filter((it) => it.part === k)]).filter(([, g]) => g.length)
+  $('list').innerHTML = groups.map(([k, g]) => `
+    <h2 class="group-h"><span class="dot" style="background:${PARTS[k].dot}"></span>${PARTS[k].label}<span class="num">${g.length}</span></h2>
+    <ul class="rows">${g.map((it) => `
+      <li><button type="button" class="row ${it.status === 'dropped' ? 'is-dropped' : ''}" data-id="${it.id}" aria-current="${it.id === currentId}">
+        <span class="thumb" style="background:${PARTS[it.part].soft}">${garment(it)}</span>
+        <span class="row-main"><span class="row-name">${it.name}</span><span class="row-sub">${it.shop}・${it.size}・${it.colors.map((c) => c[0]).join('、')}</span><span class="row-sub">${it.type}</span></span>
+        <span class="row-end"><span class="price">${nt(it.price)}</span><span class="status s-${it.status}">${STATUS[it.status]}</span></span>
+      </button></li>`).join('')}
+    </ul>`).join('')
+  observeCurrent()
+}
+
+function renderDetail(animate) {
+  const list = orderedIds()
+  const it = ITEMS.find((x) => x.id === currentId)
+  const el = $('detail')
+  if (pageState === 'loading') { el.innerHTML = '<div class="detail"><div class="skel-detail"></div><div class="skel-detail" style="height:300px"></div></div>'; return }
+  if (pageState !== 'normal' || !it) { el.innerHTML = '<div class="state"><span class="tilt">選一件來看</span>從左邊清單點一件，詳情會出現在這裡。</div>'; $('pos').textContent = ''; return }
+  const idx = list.indexOf(it.id)
+  $('pos').textContent = idx >= 0 ? `${idx + 1} / ${list.length}` : '—'
+  $('prev').disabled = idx <= 0
+  $('next').disabled = idx < 0 || idx >= list.length - 1
+  $('head-name').textContent = it.name
+  const matTotal = it.mat.reduce((s, m) => s + m[1], 0)
+  el.innerHTML = `
+    <article class="detail ${animate ? 'is-enter' : ''}">
+      <div class="photos">
+        <div class="photo-main" style="background:${PARTS[it.part].soft}" role="img" aria-label="${it.name}・商品照片 1">${garment(it)}</div>
+        <div class="thumbs" role="group" aria-label="商品圖片">${[0, 1, 2, 3, 4].map((i) => `<button type="button" aria-pressed="${i === 0}" aria-label="第 ${i + 1} 張" style="background:${PARTS[it.part].soft}">${garment(it, i)}</button>`).join('')}</div>
+      </div>
+      <div class="info">
+        <div><span class="status s-${it.status}">${STATUS[it.status]} ▾</span></div>
+        <h2 class="title">${it.name}</h2>
+        <div class="big-price">${nt(it.price)}</div>
+        <div class="meta">${it.shop}・預計尺寸 ${it.size}・${PARTS[it.part].label}・${it.type}・加入於 <span class="num">${it.added}</span></div>
+        <div class="actions"><button class="btn btn--oat" type="button">移至已購買</button><button class="btn" type="button">加入比較 ▾</button><a class="link" href="#">前往商品頁 ↗</a></div>
+        <div class="card"><h3>顏色</h3><div class="colors">${it.colors.map(([n, h]) => `<span class="color"><i style="background:${h}"></i>${n}</span>`).join('')}</div></div>
+        ${it.note ? `<div class="note"><h3>尺寸備註</h3>${it.note.replace(/\n/g, '<br>')}</div>` : ''}
+        <div class="two">
+          ${it.flat.length ? `<div class="sizes"><h3>平放尺寸・cm・${PARTS[it.part].label}</h3><dl class="dl">${it.flat.map(([k, v]) => `<div><dt>${k}</dt><dd>${v} <small>cm</small></dd></div>`).join('')}</dl></div>` : ''}
+          ${it.mat.length ? `<div class="card"><h3>材質・依比例</h3><div class="bar">${it.mat.map(([, p, c]) => `<span style="flex:${p};background:${c}"></span>`).join('')}</div><div class="legend">${it.mat.map(([n, p, c]) => `<span style="--c:${c}">${n} <b class="num">${Math.round(p / matTotal * 100)}%</b></span>`).join('')}</div></div>` : ''}
+        </div>
+        <div class="card"><h3>比較・衣櫃</h3><span class="meta">衣櫃裡有 2 件同色系${PARTS[it.part].label}；還沒加入任何比較。</span></div>
+        <div class="card"><h3>我的筆記</h3><span class="meta">（示範）想搭寬褲，冬天內搭要能塞進去。</span></div>
+      </div>
+    </article>`
+}
+
+/* 清單順序＝畫面上的分組順序，上下件依這個走 */
+function orderedIds() {
+  const list = filtered()
+  return Object.keys(PARTS).flatMap((k) => list.filter((it) => it.part === k).map((it) => it.id))
+}
+
+function select(id, { focusList = false } = {}) {
+  currentId = id
+  document.querySelectorAll('.row').forEach((r) => r.setAttribute('aria-current', String(Number(r.dataset.id) === id)))
+  renderDetail(true)
+  $('detail-scroll').scrollTop = 0 // 換件時詳情回到頂端；清單位置不動
+  const row = document.querySelector(`.row[data-id="${id}"]`)
+  row?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  if (focusList) row?.focus()
+  if (document.body.classList.contains('is-mobile')) $('detail-pane').classList.add('is-open')
+  observeCurrent()
+}
+
+function step(delta) {
+  const ids = orderedIds()
+  const i = ids.indexOf(currentId)
+  const next = ids[Math.min(ids.length - 1, Math.max(0, i + delta))]
+  if (next != null && next !== currentId) select(next)
+}
+
+/* 目前這件被捲出清單畫面時，顯示「回到目前這件」 */
+let io
+function observeCurrent() {
+  io?.disconnect()
+  const row = document.querySelector(`.row[data-id="${currentId}"]`)
+  const it = ITEMS.find((x) => x.id === currentId)
+  $('jump-name').textContent = it?.name ?? ''
+  if (!row) { $('jump').classList.remove('is-shown'); return }
+  io = new IntersectionObserver(([e]) => $('jump').classList.toggle('is-shown', !e.isIntersecting), { root: $('list-scroll'), threshold: 0.6 })
+  io.observe(row)
+}
+
+/* 事件 */
+document.addEventListener('click', (e) => {
+  const row = e.target.closest('.row')
+  if (row) return select(Number(row.dataset.id))
+  const s = e.target.closest('[data-status]')
+  if (s) { status = s.dataset.status; renderFilters(); renderList(); return }
+  const p = e.target.closest('[data-part]')
+  if (p) { part = p.dataset.part; renderFilters(); renderList(); return }
+  const v = e.target.closest('[data-view]')
+  if (v) { document.body.classList.toggle('is-mobile', v.dataset.view === 'mobile'); document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b === v))); $('detail-pane').classList.remove('is-open'); return }
+  const st = e.target.closest('[data-state]')
+  if (st) { pageState = st.dataset.state; document.querySelectorAll('[data-state]').forEach((b) => b.setAttribute('aria-pressed', String(b === st))); renderList(); renderDetail(); return }
+})
+$('prev').onclick = () => step(-1)
+$('next').onclick = () => step(1)
+$('back').onclick = () => $('detail-pane').classList.remove('is-open')
+$('jump').onclick = () => document.querySelector(`.row[data-id="${currentId}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+$('q').oninput = (e) => { query = e.target.value.trim(); renderList() }
+$('detail-scroll').addEventListener('scroll', (e) => $('detail-pane').classList.toggle('is-scrolled', e.target.scrollTop > 120))
+
+/* 鍵盤：J／K 或清單內 ↑／↓ 換件（輸入框裡不攔） */
+document.addEventListener('keydown', (e) => {
+  if (e.target.matches('input, textarea')) return
+  const inList = e.target.closest?.('.list-pane')
+  if (e.key === 'j' || (inList && e.key === 'ArrowDown')) { e.preventDefault(); step(1); if (inList) document.querySelector(`.row[data-id="${currentId}"]`)?.focus() }
+  if (e.key === 'k' || (inList && e.key === 'ArrowUp')) { e.preventDefault(); step(-1); if (inList) document.querySelector(`.row[data-id="${currentId}"]`)?.focus() }
+})
+
+renderFilters(); renderList(); renderDetail()
+document.querySelectorAll('.mode a').forEach((a) => a.addEventListener('click', () => { if (document.body.classList.contains('is-mobile')) a.href += '#mobile' }))
+/* 網址加 #mobile 直接開手機版 */
+if (location.hash === '#mobile') document.querySelector('[data-view="mobile"]').click()
+</script>
+</body>
+</html>

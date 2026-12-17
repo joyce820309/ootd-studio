@@ -1,0 +1,131 @@
+/*
+ * 選購清單「手帳」閱讀模式（drafts/wishlist-scroll/index-spread）：左側縮圖索引＋右側手帳跨頁。
+ * 只在桌機（≥1024）出現。
+ */
+.wish-book {
+  /* 線圈金屬色與上緣反光：只有手帳中縫用，不另設 token */
+  --wb-ring: #B3A188;
+  --wb-ring-hi: #DCCFBA;
+  --wb-spine-w: 24px;
+  --wb-flip-ms: 620ms;
+}
+
+/* ── 左：縮圖索引（自己捲動） ───────────────────────────── */
+.wish-rail { scrollbar-gutter: stable; }
+.wish-rail__h { position: sticky; top: -4px; z-index: 2; background: var(--color-paper); }
+.wish-rail__tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
+.wish-tile__img { outline: 1.5px solid transparent; outline-offset: -1.5px; }
+.wish-tile:hover .wish-tile__img { outline-color: var(--color-line-strong); }
+/* 目前這件：半透明米棕色框往內畫，不會比別格大；頂端貼燕麥紙膠帶 */
+.wish-tile[aria-current='true'] .wish-tile__img { outline: 3px solid color-mix(in srgb, var(--color-ink-3) 45%, transparent); outline-offset: -3px; }
+.wish-tile[aria-current='true'] .wish-tile__img::after {
+  content: ''; position: absolute; top: -10px; left: 50%; z-index: 1; width: 66px; height: 22px; translate: -50% 0; rotate: -5deg;
+  border-radius: 2px; background: var(--color-washi-oat); mix-blend-mode: multiply;
+}
+/* 名稱被截斷時，滑過／focus 顯示全名小提示。索引欄會裁切超出的內容，所以用 fixed 定位（座標由 WishIndexRail 量好寫進 --tip-x／--tip-y），可以蓋到右側手帳上 */
+.wish-tile__tip {
+  display: none; position: fixed; left: var(--tip-x, 0); top: var(--tip-y, 0); z-index: 50; width: max-content; max-width: 220px;
+  padding: 6px 11px; border: 4px solid var(--color-line-strong); border-radius: 14px; background: var(--color-card);
+  color: var(--color-ink); font-size: 13px; line-height: 1.5; box-shadow: var(--shadow-sticker); pointer-events: none;
+}
+.wish-tile__tip::before { content: ''; position: absolute; left: 18px; top: -15px; border: solid transparent; border-width: 0 10px 11px; border-bottom-color: var(--color-line-strong); }
+.wish-tile[data-cut='true']:hover .wish-tile__tip,
+.wish-tile[data-cut='true']:focus-visible .wish-tile__tip { display: block; }
+
+/* ── 右：手帳 ─────────────────────────────────────────── */
+.wish-book__cover {
+  display: grid; grid-template-columns: minmax(0, 0.92fr) var(--wb-spine-w) minmax(0, 1.08fr); grid-template-rows: minmax(0, 1fr);
+  padding: 10px 10px 30px; border-radius: 18px; background: var(--color-kraft);
+  box-shadow: var(--shadow-paper), inset 0 0 0 1.5px rgb(59 47 37 / 0.08);
+}
+.wish-book__page { position: relative; min-height: 0; background: var(--color-card); }
+.wish-book__page--left {
+  border-radius: 8px 0 0 8px; box-shadow: var(--wb-stack-l, none);
+  background-image: linear-gradient(var(--color-note-grid) 1px, transparent 1px), linear-gradient(90deg, var(--color-note-grid) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.wish-book__page--right { border-radius: 0 8px 8px 0; box-shadow: var(--wb-stack-r, none); overflow-y: auto; overscroll-behavior: contain; }
+
+/* 中縫：兩側內頁靠中縫稍暗，中間一排線圈 */
+.wish-book__spine {
+  position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: space-evenly; align-items: center; pointer-events: none;
+  background: linear-gradient(90deg, rgb(59 47 37 / 0.10), rgb(59 47 37 / 0.02) 30%, rgb(59 47 37 / 0.02) 70%, rgb(59 47 37 / 0.10));
+}
+.wish-book__spine::before, .wish-book__spine::after { content: ''; position: absolute; top: 0; bottom: 0; width: 28px; }
+.wish-book__spine::before { right: 100%; background: linear-gradient(90deg, transparent, rgb(59 47 37 / 0.09)); }
+.wish-book__spine::after { left: 100%; background: linear-gradient(270deg, transparent, rgb(59 47 37 / 0.09)); }
+.wish-book__ring {
+  position: relative; width: calc(var(--wb-spine-w) + 22px); height: 9px; border-radius: 999px;
+  border: 2.5px solid var(--wb-ring); border-top-color: var(--wb-ring-hi); box-shadow: 0 2px 2px rgb(59 47 37 / 0.18);
+}
+.wish-book__ring::before, .wish-book__ring::after {
+  content: ''; position: absolute; top: 50%; width: 7px; height: 7px; translate: 0 -50%; border-radius: 50%;
+  background: var(--color-kraft); box-shadow: inset 0 1px 1px rgb(59 47 37 / 0.35);
+}
+.wish-book__ring::before { left: -8px; }
+.wish-book__ring::after { right: -8px; }
+/* 緞帶書籤：從內頁上緣開始，只有尾巴從下緣垂出來 */
+.wish-book__ribbon {
+  position: absolute; top: 0; left: -30px; z-index: 4; width: 12px; height: calc(100% + 24px); pointer-events: none; opacity: .85;
+  background: linear-gradient(90deg, var(--color-rose-deep), color-mix(in srgb, var(--color-rose-deep) 70%, var(--color-rose)) 45%, var(--color-rose-deep));
+  box-shadow: 1px 0 1px rgb(59 47 37 / 0.15);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 8px), 0 100%);
+}
+
+/* 右緣分類索引貼：貼在封面外緣，目前這區拉出來 */
+/* 手帳太矮（1024 寬）時索引貼一起縮短，不超出封面下緣 */
+.wish-book__tabs { position: absolute; top: 34px; bottom: 34px; left: 100%; display: flex; flex-direction: column; gap: 6px; }
+.wish-book__tab {
+  flex: 0 1 64px; min-height: 0; width: 30px; padding: 6px 0; overflow: hidden; border: 0; border-radius: 0 10px 10px 0; background: var(--tab-soft); color: var(--color-ink-2);
+  font: 400 15px var(--font-hd); letter-spacing: 2px; writing-mode: vertical-rl; cursor: pointer; box-shadow: 2px 1px 2px rgb(59 47 37 / 0.12);
+  transition: width .15s;
+}
+.wish-book__tab:hover:not(:disabled) { width: 34px; }
+.wish-book__tab[aria-current='true'] { width: 40px; background: var(--tab-solid); color: var(--color-ink); }
+.wish-book__tab:disabled { opacity: .35; cursor: default; }
+
+/* 頁角：左下＝上一頁、右下＝下一頁，滑過再掀高一點 */
+.wish-book__corner { position: absolute; bottom: 30px; z-index: 5; width: 64px; height: 64px; padding: 0; border: 0; background: none; cursor: pointer; }
+.wish-book__corner::before {
+  content: ''; position: absolute; bottom: 0; width: 34px; height: 34px; transition: width .18s ease-out, height .18s ease-out;
+}
+.wish-book__corner--next { right: 10px; }
+.wish-book__corner--next::before {
+  right: 0; border-radius: 0 0 8px 0; filter: drop-shadow(-2px -2px 2px rgb(59 47 37 / 0.18));
+  background: linear-gradient(to top left, var(--color-kraft) 50%, var(--color-apricot) 50%);
+}
+.wish-book__corner--prev { left: 10px; }
+.wish-book__corner--prev::before {
+  left: 0; border-radius: 0 0 0 8px; filter: drop-shadow(2px -2px 2px rgb(59 47 37 / 0.18));
+  background: linear-gradient(to top right, var(--color-kraft) 50%, var(--color-apricot) 50%);
+}
+.wish-book__corner:hover::before, .wish-book__corner:focus-visible::before { width: 52px; height: 52px; }
+.wish-book__corner span { position: absolute; bottom: 8px; white-space: nowrap; font-size: 12px; color: var(--color-ink-2); opacity: 0; transition: opacity .15s; pointer-events: none; }
+.wish-book__corner--next span { right: 62px; }
+.wish-book__corner--prev span { left: 62px; }
+.wish-book__corner:hover span, .wish-book__corner:focus-visible span { opacity: 1; }
+
+/* 翻頁：一張紙繞著中縫翻過去（正面＝舊的那頁，背面＝新的對頁） */
+.wish-book__fx { position: absolute; inset: 0; z-index: 6; pointer-events: none; perspective: 2400px; }
+.wish-book__sheet { position: absolute; transform-style: preserve-3d; }
+.wish-book__under { position: absolute; overflow: hidden; }
+.wish-book__face { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; }
+.wish-book__face > .wish-book__page, .wish-book__under > .wish-book__page { height: 100%; overflow: hidden; }
+.wish-book__face--back { transform: rotateY(180deg); }
+.wish-book__face::after { content: ''; position: absolute; inset: 0; opacity: 0; animation: wish-book-shade var(--wb-flip-ms) ease-in-out; }
+.wish-book__face--front::after { background: linear-gradient(90deg, rgb(59 47 37 / 0), rgb(59 47 37 / 0.22)); }
+.wish-book__face--back::after { background: linear-gradient(270deg, rgb(59 47 37 / 0), rgb(59 47 37 / 0.22)); }
+.wish-book__sheet.is-to-left { transform-origin: left center; animation: wish-book-flip-l var(--wb-flip-ms) cubic-bezier(.45, .05, .35, 1) forwards; }
+.wish-book__sheet.is-to-right { transform-origin: right center; animation: wish-book-flip-r var(--wb-flip-ms) cubic-bezier(.45, .05, .35, 1) forwards; }
+@keyframes wish-book-flip-l { from { transform: rotateY(0); } to { transform: rotateY(-180deg); } }
+@keyframes wish-book-flip-r { from { transform: rotateY(0); } to { transform: rotateY(180deg); } }
+@keyframes wish-book-shade { 50% { opacity: 1; } }
+/* 跳到不在目前順序裡的項目、或減少動態時：只淡入 */
+.wish-book.is-fade .wish-book__page > * { animation: wish-book-fade .2s ease-out; }
+@keyframes wish-book-fade { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .wish-book__fx { display: none; }
+  .wish-book.is-fade .wish-book__page > * { animation: none; }
+  .wish-book__corner::before, .wish-book__corner span, .wish-book__tab { transition: none; }
+}

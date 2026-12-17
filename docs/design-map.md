@@ -9,6 +9,7 @@
 - 設計稿含 `<sc-for>` 等模板語法，只供參考；不可 import 到 App，也不可修改。
 - 版面、文字、間距與顏色以設計稿為準，實作改用設計 token class。
 - 設計稿新增或改名時，同步更新本表。
+- `drafts/<feature>/` 是 layout-design skill 產出的討論草稿（HTML＋說明檔），不是正式設計稿；核准並實作時，再把對應頁面列入本表。
 
 ## 畫面索引
 
@@ -49,7 +50,7 @@
 | `/closet/new?from=:id` | 複製／換貨：完成 | B-Exchange、B-M-Exchange |
 | `/closet/:id` | 衣物詳細：完成 | B-Detail、B-M-Detail |
 | `/outfit` | 今日搭配：完成 | B-Outfit、B-M-Outfit、B-Studio |
-| `/wishlist` | 選購清單、選取給 AI：完成 | B-Wishlist、B-Wishlist-Select、B-M-Wishlist-Select |
+| `/wishlist` | 選購清單、選取給 AI：完成；桌機清單／詳情各自捲動、「條列｜手帳」閱讀模式：完成 | B-Wishlist、B-Wishlist-Select、B-M-Wishlist-Select；草稿 `drafts/wishlist-scroll/split-pane`、`index-spread` |
 | `/wishlist/:id` | 選購商品完整頁面：完成（v2：狀態膠囊、顏色篩照片、紙膠帶顏色標籤、三張便利貼、AI 看過的提醒） | B7.3、BM19.2、B27 |
 | `/wishlist/compare`、`/wishlist/compare/:id` | 選購比較：完成 | B23、B23.1、BM20、BM20.1 |
 | `/diary`、`/diary/new`、`/diary/:id` | 穿搭日記：完成 | B-Diary 系列 |

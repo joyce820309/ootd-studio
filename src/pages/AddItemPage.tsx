@@ -8,18 +8,20 @@ import { Icon } from '@/components/ui/Icon'
 import { MarkdownNoteField } from '@/components/ui/MarkdownNote'
 import { ImageUploadProgressState, CutoutFailureState, CutoutProcessingState } from '@/components/ui/B10States'
 import { CutoutRegionDialog } from '@/components/closet/CutoutRegionDialog'
+import { BoughtDialog } from '@/components/wishlist/BoughtDialog'
+import { WishlistImportDialog } from '@/components/wishlist/WishlistImportDialog'
 import { FlatMeasureField } from '@/components/closet/FlatMeasureField'
 import { FeatureTagPicker } from '@/components/ui/FeatureTagPicker'
 import { collectMeasures, SIZING, type FlatFieldValue, type MeasureField } from '@/lib/stretch'
 import { PaperCard, Tape, TiltLabel, WashBlob } from '@/components/ui/Paper'
 import { Toast, type ToastMessage } from '@/components/ui/Toast'
-import { fetchCategories, fetchClosetBrands, fetchGarmentFeatures, fetchManagedList, createManagedEntry, createGarmentFeature, createGarmentDraft, updateGarmentDraft, finalizeGarmentDraft, discardGarmentDraft, removeItemBackground, getGarmentPhotoUrl, useLatestBody } from '@/lib/data'
+import { fetchCategories, fetchClosetBrands, fetchGarmentFeatures, fetchManagedList, createManagedEntry, createGarmentFeature, createGarmentDraft, updateGarmentDraft, finalizeGarmentDraft, discardGarmentDraft, removeItemBackground, getGarmentPhotoUrl, useLatestBody, fetchWishlist, markWishlistBought } from '@/lib/data'
 import { materialNames, parsePercentages } from '@/lib/materials'
 import { closetItemTypeOf } from '@/lib/wishlist'
 import { featureTypeKeys } from '@/lib/features'
 import { toUploadableImage } from '@/lib/image'
 import { GARMENT_COLORS } from '@/lib/colors'
-import type { AddItemDestination, Category, CutoutRegion, FeatureDefinition, FeatureDimension, ManagedListSummary, NewGarmentInput } from '@/types'
+import type { AddItemDestination, Category, CutoutRegion, FeatureDefinition, FeatureDimension, ManagedListSummary, NewGarmentInput, WishlistItem } from '@/types'
 
 type Step = 1 | 2 | 3 | 4
 type CutoutState = 'idle' | 'processing' | 'done' | 'failed' | 'demo'
@@ -106,6 +108,9 @@ export function AddItemPage() {
   const [continueAdding, setContinueAdding] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<ToastMessage | null>(null)
+  const [wishItems, setWishItems] = useState<WishlistItem[] | null>(null)
+  const [wishPicking, setWishPicking] = useState(false)
+  const [wishBuying, setWishBuying] = useState<WishlistItem | null>(null)
   const libraryInput = useRef<HTMLInputElement>(null)
   const cameraInput = useRef<HTMLInputElement>(null)
   const draftIdRef = useRef<string | null>(null)
@@ -378,6 +383,33 @@ export function AddItemPage() {
     }
   }
 
+  async function openWishImport() {
+    setError(null)
+    setWishPicking(true)
+    if (wishItems) return
+    try {
+      setWishItems(await fetchWishlist())
+    } catch (cause) {
+      setWishPicking(false)
+      setError(cause instanceof Error ? cause.message : '選購清單載入失敗，請重試。')
+    }
+  }
+
+  async function importFromWish(purchase: { purchaseDate: string; paidPrice: number | null; colorFamilies: string[] }) {
+    if (!wishBuying) return
+    setSaving(true)
+    setError(null)
+    try {
+      const { itemIds } = await markWishlistBought(wishBuying.id, purchase)
+      navigate(itemIds.length === 1 ? `/closet/${itemIds[0]}` : '/closet')
+    } catch (cause) {
+      setWishBuying(null)
+      setError(cause instanceof Error ? cause.message : '放進衣櫃失敗，選購清單資料沒有變動。')
+    } finally {
+      setSaving(false)
+    }
+  }
+
   function resetWizard() {
     photosRef.current.forEach((photo) => URL.revokeObjectURL(photo.url))
     setPhotos([])
@@ -522,6 +554,11 @@ export function AddItemPage() {
         {step === 1 && <section className="space-y-6" onDragOver={(event: DragEvent) => { event.preventDefault(); setDragging(true) }} onDragLeave={() => setDragging(false)} onDrop={(event: DragEvent) => { event.preventDefault(); setDragging(false); appendFiles(event.dataTransfer.files) }}>
           <div><h1 className="m-0 font-hd text-3xl">放上照片<span className="ml-2 align-middle font-sans text-sm font-normal text-ink-2">選填</span></h1><p className="mb-0 mt-2 text-sm leading-6 text-ink-2">可以放好幾張：自己拍的平拍照、網拍穿搭照、標籤或細節照都行；也可以先略過，之後再補。</p></div>
           {photos.length === 0 && <p className="m-0 -mt-3 text-xs leading-5 text-ink-2">照片可以稍後再補：先填衣物資料，儲存後到衣物詳細頁新增照片即可。</p>}
+          {photos.length === 0 && !draftId && <div className="add-item__wish-import flex flex-wrap items-center gap-3 rounded-tile bg-sage-wash px-4 py-3">
+            <span aria-hidden="true" className="flex size-10 flex-none items-center justify-center rounded-btn bg-sage-soft text-sage-ink"><Icon name="wish" size={18} /></span>
+            <div className="min-w-0 flex-1"><p className="m-0 text-sm font-medium">在選購清單裡買好了？</p><p className="m-0 mt-0.5 text-xs leading-5 text-ink-2">直接帶入照片、尺寸、材質、特徵與購買資訊，不用重新填。</p></div>
+            <Button variant="sage" onClick={() => void openWishImport()}>從選購清單帶入</Button>
+          </div>}
           {photos.length > 0 && <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-5">
             {photos.map((photo, index) => <figure key={photo.id} className="m-0 flex min-w-0 flex-col gap-1.5">
               <div className={`relative aspect-[4/5] overflow-hidden rounded-tile bg-tile ${index === 0 ? 'ring-2 ring-inset ring-sage-deep' : ''}`}>
@@ -637,6 +674,8 @@ export function AddItemPage() {
         {step === 4 && <Button variant="oat" className="ml-auto" disabled={saving} onClick={() => void finish()}><Icon name="check" />{saving ? '儲存中…' : destination === 'wishlist' ? '加入選購清單' : closetStatus === 'not_arrived' ? '標記為未到貨' : '放進衣櫃'}</Button>}
       </footer>
       {uploading && <div className="fixed inset-0 z-30 flex items-center justify-center bg-scrim p-5"><div className="w-full max-w-md">{photos.length ? <ImageUploadProgressState title="正在上傳照片" files={photos.map((photo, index) => ({ id: photo.id, name: photo.file.name, progress: 0, status: index === 0 ? '封面・上傳中' : '上傳中' }))} backgroundNote="照片完成後會保留在私人衣櫃空間。" /> : <PaperCard aria-busy="true" className="p-6 text-center"><span className="mx-auto mb-3 block size-8 animate-pulse rounded-full bg-sage" /><p className="m-0 font-hd text-xl">正在準備衣物資料</p><p className="mb-0 mt-2 text-sm text-ink-2">照片可以稍後再補上。</p></PaperCard>}</div></div>}
+      {wishPicking && <WishlistImportDialog items={wishItems} onClose={() => setWishPicking(false)} onPick={(item) => { setWishPicking(false); setWishBuying(item) }} />}
+      {wishBuying && <BoughtDialog key={wishBuying.id} item={wishBuying} saving={saving} onCancel={() => { setWishBuying(null); setWishPicking(true) }} onConfirm={(purchase) => void importFromWish(purchase)} />}
       {regionDialog && cutoutPhoto && <CutoutRegionDialog
         imageUrl={cutoutPhoto.url}
         initialRegion={activeRegion}

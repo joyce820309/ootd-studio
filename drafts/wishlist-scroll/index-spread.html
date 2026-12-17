@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>草稿・選購清單 B：縮圖索引＋手帳跨頁（index-spread v2）</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=LXGW+Marker+Gothic&family=Chiron+GoRound+TC:wght@400;500;700&family=Nunito:wght@500;600;700&display=swap">
+<style>
+/* ── 草稿專用值（tokens.css 沒有對應） ───────────────────────── */
+:root {
+  /* 草稿工具列底色：草稿外框用，不進 App */
+  --draft-toolbar: rgb(59 47 37 / 0.92);
+  /* 縮圖索引欄寬：兩欄縮圖，每格固定約 113px */
+  --draft-rail-w: 252px;
+  /* 手帳封面（牛皮紙色）：包在兩頁內頁外面露出 10px */
+  --draft-cover: #D9C4A3;
+  /* 線圈：金屬環與上緣反光 */
+  --draft-ring: #B3A188;
+  --draft-ring-hi: #DCCFBA;
+  /* 內頁疊在一起時露出的紙邊、摺角背面 */
+  --draft-page-edge: #F1E7D6;
+  --draft-page-back: #F3EADB;
+  /* 中縫（裝訂線圈）寬度 */
+  --draft-spine-w: 24px;
+  /* 翻一頁的時間 */
+  --draft-flip-ms: 620ms;
+}
+
+/* ── 以下複製自 src/styles/tokens.css 的 @theme（名稱保持一致） ── */
+:root {
+  --color-paper: #FBF4E8;
+  --color-card: #FFFCF6;
+  --color-apricot: #F6E9D3;
+  --color-tile: #F3E7D4;
+  --color-line: #EADCC6;
+  --color-line-strong: #D9C7AC;
+  --color-ink: #3B2F25;
+  --color-ink-2: #5A4A3C;
+  --color-ink-3: #74624F;
+  --color-oat: #F2CF8E;
+  --color-oat-edge: #E2B866;
+  --color-oat-soft: #F6E7C6;
+  --color-oat-ink: #5A3F12;
+  --color-oat-wash: rgb(240 196 118 / 0.55);
+  --color-mist: #A9C6CF;
+  --color-mist-soft: #DCE8EC;
+  --color-mist-deep: #3E6270;
+  --color-mist-ink: #24424D;
+  --color-mist-wash: rgb(150 186 198 / 0.55);
+  --color-rose: #E2B4A8;
+  --color-rose-soft: #F4DDD6;
+  --color-rose-deep: #8E4A3E;
+  --color-rose-wash: rgb(222 166 152 / 0.5);
+  --color-sage: #B7CBB0;
+  --color-sage-soft: #E6EEE2;
+  --color-sage-deep: #4A6245;
+  --color-sage-wash: rgb(167 192 158 / 0.6);
+  --color-lavender-soft: #EEE8F5;
+  --color-lavender-ink: #4E3F63;
+  --color-note-lavender-grid: rgb(142 122 166 / 0.13);
+  --color-note-grid: rgb(150 186 198 / 0.22);
+  --color-washi-peach: rgb(240 184 170 / 0.6);
+  --color-washi-oat: rgb(240 196 118 / 0.62);
+  --color-washi-mist: rgb(169 198 207 / 0.62);
+  --color-note-mist-text: #24323A;
+  --color-status-ok-fg: #3F5A3B;
+  --font-sans: "Chiron GoRound TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-hd: "LXGW Marker Gothic", "Chiron GoRound TC", sans-serif;
+  --font-num: "Nunito", "Chiron GoRound TC", sans-serif;
+  --font-logo: "Fredoka", "Chiron GoRound TC", sans-serif;
+  --radius-tag: 3px;
+  --radius-sm: 8px;
+  --radius-btn: 10px;
+  --radius-tile: 12px;
+  --radius-card: 14px;
+  --radius-block: 20px;
+  --shadow-paper: 0 1px 0 rgb(59 47 37 / 0.05), 0 12px 24px -14px rgb(59 47 37 / 0.22);
+  --shadow-sticker: 0 2px 4px rgb(59 47 37 / 0.14);
+  --shadow-float: 0 14px 30px -10px rgb(59 47 37 / 0.45);
+}
+
+* { box-sizing: border-box; font-synthesis-weight: none; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--color-paper); color: var(--color-ink); font: 400 14px/1.5 var(--font-sans); }
+button { font: inherit; color: inherit; }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2.5px solid var(--color-mist-deep); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* ── 草稿外框 ──────────────────────────────────────────────── */
+.stage { height: 100%; display: flex; justify-content: center; }
+.frame { width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden; background: var(--color-paper); }
+body.is-mobile .stage { padding: 16px 0 72px; background: var(--color-tile); }
+body.is-mobile .frame { width: 390px; border-radius: 28px; box-shadow: var(--shadow-float); }
+.draft-bar { position: fixed; left: 16px; bottom: 16px; z-index: 99; display: flex; gap: 4px; align-items: center; padding: 6px; border-radius: 14px; background: var(--draft-toolbar); color: var(--color-paper); font-size: 12px; box-shadow: var(--shadow-float); }
+.draft-bar span { padding: 0 8px; opacity: .8; }
+.draft-bar button { min-height: 32px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: inherit; cursor: pointer; }
+.draft-bar button[aria-pressed="true"] { background: var(--color-oat); color: var(--color-ink); }
+.draft-bar i { width: 1px; height: 18px; background: currentColor; opacity: .3; margin: 0 4px; }
+
+/* ── App 頁首與共用頁首 ───────────────────────────────────── */
+.app-header { flex: none; height: 64px; display: flex; align-items: center; gap: 24px; padding: 0 28px; border-bottom: 1.5px dashed var(--color-line-strong); }
+.logo { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; background: var(--color-oat); border-radius: var(--radius-tag); font: 600 20px var(--font-logo); rotate: -2deg; box-shadow: var(--shadow-sticker); }
+.nav { display: flex; gap: 4px; margin-inline: auto; }
+.nav a { padding: 8px 12px; color: var(--color-ink-2); text-decoration: none; font-weight: 500; }
+.nav a[aria-current] { color: var(--color-ink); box-shadow: inset 0 -3px 0 var(--color-oat); }
+.avatar { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--color-ink); display: grid; place-items: center; font: 600 13px var(--font-num); }
+.shell { flex: 1; min-height: 0; width: 100%; max-width: 1360px; margin-inline: auto; padding: 16px clamp(16px, 3vw, 40px) 0; display: flex; flex-direction: column; gap: 12px; }
+.wbar { flex: none; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.tilt { display: inline-flex; align-items: center; height: 38px; padding: 0 16px; background: var(--color-rose); border-radius: var(--radius-tag); font: 400 20px var(--font-hd); rotate: -2deg; box-shadow: var(--shadow-sticker); margin: 0; }
+.tabs { display: inline-flex; padding: 4px; border-radius: 12px; background: var(--color-tile); }
+.tabs a { min-height: 36px; padding: 0 16px; display: grid; place-items: center; border-radius: 9px; color: var(--color-ink-2); text-decoration: none; font-weight: 500; }
+.tabs a[aria-current] { background: var(--color-card); color: var(--color-ink); box-shadow: var(--shadow-sticker); }
+.search { margin-left: auto; display: flex; align-items: center; gap: 8px; width: 300px; height: 44px; padding: 0 14px; border: 1.5px solid var(--color-line-strong); border-radius: var(--radius-btn); background: var(--color-card); color: var(--color-ink-3); }
+.search input { border: 0; background: none; font: inherit; color: var(--color-ink); width: 100%; outline: none; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: var(--radius-btn); border: 1.5px solid var(--color-line-strong); background: var(--color-card); font-weight: 500; cursor: pointer; white-space: nowrap; }
+.btn--oat { background: var(--color-oat); border-color: var(--color-oat-edge); }
+.btn--ghost { border-color: transparent; background: transparent; color: var(--color-ink-2); }
+.icon-btn { width: 44px; height: 44px; padding: 0; }
+
+/* 篩選：一行，放在頁首下方 */
+.filters { flex: none; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.filters .sep { width: 1.5px; height: 22px; margin: 0 6px; background: var(--color-line-strong); }
+.chip { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--color-line-strong); background: var(--color-card); font-size: 13px; font-weight: 500; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-paper); }
+.chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+.chip .num { opacity: .75; }
+
+/* ── 工作區：索引欄＋手帳 ──────────────────────────────────── */
+.workspace { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--draft-rail-w) minmax(0, 1fr); gap: 28px; padding-bottom: 28px; }
+
+/* 左：縮圖索引（自己捲動）。每格寬度固定＝兩欄平分（minmax(0,1fr)，長名稱不會把欄撐開），名稱一行截斷、滑過用 B29 小提示看全名，所以每一格一樣大 */
+.rail { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 4px 6px 24px 2px; scrollbar-width: thin; }
+.rail-group { margin-bottom: 14px; }
+.rail-h { position: sticky; top: -4px; z-index: 2; display: flex; align-items: center; gap: 8px; padding: 10px 0 8px 2px; background: var(--color-paper); margin: 0; font-size: 13px; font-weight: 500; }
+.rail-h .lbl { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: var(--radius-tag); font: 400 17px var(--font-hd); rotate: -2deg; box-shadow: var(--shadow-sticker); }
+.rail-h .num { color: var(--color-ink-3); font-size: 12px; }
+.tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
+.tiles li { min-width: 0; }
+.tile { width: 100%; min-width: 0; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 5px; }
+.tile-img { position: relative; width: 100%; aspect-ratio: 4/5; border-radius: var(--radius-tile); display: grid; place-items: center; outline: 1.5px solid transparent; outline-offset: -1.5px; }
+.tile-img svg { width: 72%; height: 72%; }
+.tile:hover .tile-img { outline-color: var(--color-line-strong); }
+/* 目前這件：框往內畫（不往外撐），所以不會比別格大 */
+.tile[aria-current="true"] .tile-img { outline: 2.5px solid var(--color-ink); outline-offset: -2.5px; }
+.tile[aria-current="true"] .tile-img::after { content: ""; position: absolute; top: -8px; left: 50%; width: 46px; height: 16px; translate: -50% 0; rotate: -5deg; background: var(--color-washi-oat); mix-blend-mode: multiply; border-radius: 2px; }
+.tile.is-dropped { opacity: .6; }
+.st-dot { position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 50%; background: var(--color-card); display: grid; place-items: center; box-shadow: var(--shadow-sticker); }
+.st-dot::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.tile-name { min-width: 0; font-size: 12px; line-height: 1.45; color: var(--color-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile-price { font: 700 13px var(--font-num); font-variant-numeric: tabular-nums; }
+.tile { position: relative; }
+/* 名稱被截斷時，滑過／focus 用 B29 小提示看全名 */
+.tile .tt { display: none; position: absolute; left: -4px; top: calc(100% + 10px); z-index: 6; width: max-content; max-width: 220px; padding: 6px 11px; border: 4px solid #E5D4BA; border-radius: 14px; background: var(--color-card); color: var(--color-ink); font-size: 13px; line-height: 1.5; white-space: normal; box-shadow: 0 6px 16px rgb(120 90 50 / 0.12); pointer-events: none; }
+.tile .tt::before { content: ""; position: absolute; left: 18px; top: -15px; border: solid transparent; border-width: 0 10px 11px; border-bottom-color: #E5D4BA; }
+.tile.is-cut:hover .tt, .tile.is-cut:focus-visible .tt { display: block; }
+body.is-mobile .tile .tt { display: none !important; }
+.legend-s { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--color-ink-2); padding: 4px 2px 6px; }
+.legend-s span { display: inline-flex; align-items: center; gap: 5px; }
+.legend-s span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+
+/* 右：手帳。牛皮封面＋兩頁內頁＋中間線圈＋右緣分類索引貼＋緞帶書籤 */
+.book-wrap { position: relative; min-height: 0; display: flex; padding: 0 40px 14px 0; }
+.book { position: relative; flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 0.92fr) var(--draft-spine-w) minmax(0, 1.08fr); padding: 10px 10px 30px; border-radius: 18px; background: var(--draft-cover); box-shadow: var(--shadow-paper), inset 0 0 0 1.5px rgb(59 47 37 / 0.08); perspective: 2400px; }
+.page { min-height: 0; position: relative; background: var(--color-card); }
+.page--left { display: flex; flex-direction: column; gap: 12px; padding: 26px 26px 52px 26px; border-radius: 8px 0 0 8px; background-color: var(--color-card); background-image: linear-gradient(var(--color-note-grid) 1px, transparent 1px), linear-gradient(90deg, var(--color-note-grid) 1px, transparent 1px); background-size: 22px 22px; box-shadow: var(--stack-l, none); }
+.page--right { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 26px 36px 72px 40px; border-radius: 0 8px 8px 0; box-shadow: var(--stack-r, none); }
+/* 中縫線圈 */
+.spine::before, .spine::after { content: ""; position: absolute; top: 0; bottom: 0; width: 28px; }
+.spine::before { right: 100%; background: linear-gradient(90deg, transparent, rgb(59 47 37 / 0.09)); }
+.spine::after { left: 100%; background: linear-gradient(270deg, transparent, rgb(59 47 37 / 0.09)); }
+.spine { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: space-evenly; align-items: center; background: linear-gradient(90deg, rgb(59 47 37 / 0.10), rgb(59 47 37 / 0.02) 30%, rgb(59 47 37 / 0.02) 70%, rgb(59 47 37 / 0.10)); pointer-events: none; }
+.ring { position: relative; width: calc(var(--draft-spine-w) + 22px); height: 9px; border-radius: 999px; border: 2.5px solid var(--draft-ring); border-top-color: var(--draft-ring-hi); background: transparent; box-shadow: 0 2px 2px rgb(59 47 37 / 0.18); }
+.ring::before, .ring::after { content: ""; position: absolute; top: 50%; width: 7px; height: 7px; translate: 0 -50%; border-radius: 50%; background: var(--draft-cover); box-shadow: inset 0 1px 1px rgb(59 47 37 / 0.35); }
+.ring::before { left: -8px; } .ring::after { right: -8px; }
+
+/* 右緣分類索引貼：看得出現在翻到哪一區，點了跳到那一區第一頁 */
+.ix { position: absolute; top: 34px; right: -38px; z-index: -1; display: flex; flex-direction: column; gap: 6px; }
+.ix button { width: 40px; min-height: 64px; padding: 8px 0 8px 10px; border: 0; border-radius: 0 10px 10px 0; background: var(--soft); color: var(--color-ink-2); font: 400 15px var(--font-hd); writing-mode: vertical-rl; letter-spacing: 2px; cursor: pointer; box-shadow: var(--shadow-sticker); translate: -10px 0; transition: translate .15s; }
+.ix button:hover { translate: -4px 0; }
+.ix button[aria-current="true"] { translate: 0 0; background: var(--dot); color: var(--color-ink); box-shadow: 2px 2px 0 rgb(59 47 37 / 0.12); }
+.ix button:disabled { opacity: .35; cursor: default; translate: -10px 0; }
+
+/* 緞帶書籤：夾在中縫、從內頁上緣開始（不超出封面上緣），只有尾巴從下緣垂出來 */
+.ribbon { position: absolute; top: 0; left: -30px; z-index: 4; width: 12px; height: calc(100% + 24px); box-shadow: 1px 0 1px rgb(59 47 37 / 0.15); pointer-events: none; background: linear-gradient(90deg, var(--color-rose-deep), #A85E50 45%, var(--color-rose-deep)); opacity: .85; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 8px), 0 100%); }
+
+.photo-wrap { flex: 1; min-height: 0; display: grid; place-items: center; container-type: size; }
+.photo-main { position: relative; height: min(100cqh, 125cqw); aspect-ratio: 4/5; border-radius: var(--radius-card); display: grid; place-items: center; box-shadow: var(--shadow-paper); }
+.photo-main svg { width: 74%; height: 74%; }
+.photo-main::before { content: ""; position: absolute; top: -10px; left: 30px; width: 84px; height: 22px; rotate: -4deg; background: var(--color-washi-mist); mix-blend-mode: multiply; border-radius: 2px; }
+.photo-count { position: absolute; left: 10px; bottom: 10px; padding: 2px 8px; border-radius: 999px; background: var(--color-card); font: 600 12px var(--font-num); }
+.thumbs { flex: none; display: flex; justify-content: center; gap: 6px; }
+.thumbs button { width: 48px; aspect-ratio: 4/5; border-radius: var(--radius-sm); border: 1.5px solid var(--color-line); padding: 0; cursor: pointer; display: grid; place-items: center; }
+.thumbs button[aria-pressed="true"] { border-color: var(--color-ink); }
+.thumbs svg { width: 70%; height: 70%; }
+
+.page-top { display: flex; align-items: center; gap: 4px; margin: -10px -12px 8px 0; }
+.page-top .grow { flex: 1; }
+.link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px; color: var(--color-mist-deep); text-decoration: none; font-size: 13px; font-weight: 500; }
+.link .ic { width: 16px; height: 16px; }
+.status { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 500; }
+.status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.s-considering { background: var(--color-tile); color: var(--color-ink-2); }
+.s-ready { background: var(--color-sage-soft); color: var(--color-status-ok-fg); }
+.s-bought { background: var(--color-mist-soft); color: var(--color-mist-ink); }
+.s-dropped { background: var(--color-rose-soft); color: var(--color-rose-deep); }
+.info { position: relative; display: flex; flex-direction: column; gap: 14px; }
+.title { margin: 0; font: 400 30px/1.25 var(--font-hd); }
+.big-price { font: 700 26px var(--font-num); font-variant-numeric: tabular-nums; }
+.meta { color: var(--color-ink-2); font-size: 13px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.note { padding: 14px 16px; border-radius: var(--radius-tile); background: var(--color-mist-soft); color: var(--color-note-mist-text); }
+.note h3, .card h3, .sizes h3 { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: var(--color-ink-2); }
+.sizes { position: relative; padding: 14px 16px; border-radius: var(--radius-tile); background-color: var(--color-lavender-soft); background-image: linear-gradient(var(--color-note-lavender-grid) 1px, transparent 1px), linear-gradient(90deg, var(--color-note-lavender-grid) 1px, transparent 1px); background-size: 22px 22px; color: var(--color-lavender-ink); }
+.sizes::before { content: ""; position: absolute; top: -9px; right: 28px; width: 70px; height: 20px; rotate: 4deg; background: var(--color-washi-peach); mix-blend-mode: multiply; }
+.dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+.dl div { padding: 8px 10px; background: var(--color-card); border-radius: var(--radius-sm); }
+.dl dt { font-size: 12px; color: var(--color-ink-2); }
+.dl dd { margin: 0; font: 700 16px var(--font-num); }
+.dl dd small { font-weight: 500; font-size: 12px; color: var(--color-ink-3); }
+.card { padding: 14px 16px; border-radius: var(--radius-tile); border: 1.5px dashed var(--color-line-strong); }
+.bar { display: flex; gap: 2px; height: 10px; border-radius: 999px; overflow: hidden; margin: 6px 0 8px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; }
+.legend span::before { content: "● "; color: var(--c); }
+.colors { display: flex; gap: 8px; flex-wrap: wrap; }
+.color { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px 0 6px; border-radius: 999px; border: 1.5px solid var(--color-line-strong); font-size: 13px; }
+.color i { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+
+/* 翻頁：頁角摺起來的紙角（左下＝上一頁、右下＝下一頁），滑過會再掀高一點 */
+.corner { position: absolute; bottom: 30px; z-index: 5; width: 64px; height: 64px; padding: 0; border: 0; background: none; cursor: pointer; }
+.corner::before { content: ""; position: absolute; bottom: 0; width: 34px; height: 34px; transition: width .18s ease-out, height .18s ease-out; filter: drop-shadow(-2px -2px 2px rgb(59 47 37 / 0.18)); }
+.corner--next { right: 10px; }
+.corner--next::before { right: 0; border-radius: 0 0 8px 0; background: linear-gradient(to top left, var(--draft-cover) 50%, var(--draft-page-back) 50%); }
+.corner--prev { left: 10px; }
+.corner--prev::before { left: 0; border-radius: 0 0 0 8px; background: linear-gradient(to top right, var(--draft-cover) 50%, var(--draft-page-back) 50%); filter: drop-shadow(2px -2px 2px rgb(59 47 37 / 0.18)); }
+.corner:hover::before, .corner:focus-visible::before { width: 52px; height: 52px; }
+.corner span { position: absolute; bottom: 8px; white-space: nowrap; font-size: 12px; color: var(--color-ink-3); opacity: 0; transition: opacity .15s; pointer-events: none; }
+.corner--next span { right: 62px; } .corner--prev span { left: 62px; }
+.corner:hover span, .corner:focus-visible span { opacity: 1; }
+.corner:disabled { display: none; }
+
+.folio { position: absolute; left: 50%; right: 0; bottom: 5px; z-index: 3; display: flex; justify-content: center; pointer-events: none; }
+.folio span { padding: 0 12px; color: var(--color-oat-ink); font: 600 12px/20px var(--font-num); letter-spacing: .5px; }
+
+/* 翻頁動畫：一張紙繞著中縫翻過去（正面＝舊的那頁，背面＝新的對頁） */
+.sheet { position: absolute; z-index: 6; transform-style: preserve-3d; pointer-events: none; }
+.sheet .face { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; }
+.sheet .face--back { transform: rotateY(180deg); }
+.sheet .face::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; animation: shade var(--draft-flip-ms) ease-in-out; }
+.sheet .face--front::after { background: linear-gradient(90deg, rgb(59 47 37 / 0.0), rgb(59 47 37 / 0.22)); }
+.sheet .face--back::after { background: linear-gradient(270deg, rgb(59 47 37 / 0.0), rgb(59 47 37 / 0.22)); }
+.sheet.to-left { transform-origin: left center; animation: flip-l var(--draft-flip-ms) cubic-bezier(.45, .05, .35, 1) forwards; }
+.sheet.to-right { transform-origin: right center; animation: flip-r var(--draft-flip-ms) cubic-bezier(.45, .05, .35, 1) forwards; }
+.sheet .page { height: 100%; overflow: hidden; }
+.under { position: absolute; z-index: 5; pointer-events: none; overflow: hidden; }
+@keyframes flip-l { from { transform: rotateY(0); } to { transform: rotateY(-180deg); } }
+@keyframes flip-r { from { transform: rotateY(0); } to { transform: rotateY(180deg); } }
+@keyframes shade { 50% { opacity: 1; } }
+.is-fade .page--right > *, .is-fade .photo-main { animation: fade .2s ease-out; }
+@keyframes fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sheet, .under { display: none; } .is-fade .page--right > *, .is-fade .photo-main { animation: none; } .corner::before, .ix button { transition: none; } }
+
+.state { margin: 40px auto; max-width: 320px; text-align: center; color: var(--color-ink-2); display: flex; flex-direction: column; align-items: center; gap: 10px; grid-column: 1 / -1; align-self: center; }
+.state .tilt { font-size: 18px; background: var(--color-oat); }
+.skel { aspect-ratio: 4/5; border-radius: var(--radius-tile); background: var(--color-tile); }
+
+/* ── 手機 390：縮圖索引變成頁首下方的橫向條（一直看得到），手帳上下疊 ── */
+body.is-mobile .app-header { height: 52px; padding: 0 16px; }
+body.is-mobile .nav, body.is-mobile .search, body.is-mobile .hide-m, body.is-mobile .filters .sep, body.is-mobile .legend-s, body.is-mobile .page-top .link { display: none; }
+body.is-mobile .shell { padding: 10px 0 0; gap: 8px; }
+body.is-mobile .wbar, body.is-mobile .filters { padding-inline: 12px; }
+body.is-mobile .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+body.is-mobile .tilt { font-size: 18px; height: 34px; }
+body.is-mobile .workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 0; padding: 0; }
+body.is-mobile .rail { overflow-x: auto; overflow-y: hidden; display: flex; gap: 14px; padding: 4px 12px 10px; border-bottom: 1.5px dashed var(--color-line-strong); scrollbar-gutter: auto; }
+body.is-mobile .rail-group { margin: 0; display: flex; align-items: flex-end; gap: 8px; }
+body.is-mobile .rail-h { position: static; padding: 0; writing-mode: vertical-rl; }
+body.is-mobile .rail-h .lbl { font-size: 17px; height: auto; padding: 8px 2px; rotate: 0deg; }
+body.is-mobile .rail-h .num { display: none; }
+body.is-mobile .tiles { display: flex; gap: 8px; }
+body.is-mobile .tiles li { flex: none; width: 64px; }
+body.is-mobile .tile-name { display: none; }
+body.is-mobile .tile-price { font-size: 12px; }
+body.is-mobile .book-wrap { display: block; padding: 0; overflow-y: auto; min-height: 0; }
+body.is-mobile .book { display: block; padding: 0; border-radius: 0; background: var(--color-paper); box-shadow: none; }
+body.is-mobile .spine, body.is-mobile .ix, body.is-mobile .ribbon, body.is-mobile .corner, body.is-mobile .sheet, body.is-mobile .under, body.is-mobile .page::before, body.is-mobile .page::after { display: none; }
+body.is-mobile .page--left { border-radius: 0; padding: 16px 16px 8px; box-shadow: none; }
+body.is-mobile .photo-wrap { flex: none; container-type: inline-size; }
+body.is-mobile .photo-main { width: 100%; height: auto; }
+body.is-mobile .page--right { overflow: visible; padding: 8px 16px 140px; border-radius: 0; box-shadow: none; }
+body.is-mobile .folio { position: static; padding: 8px 0 0; }
+/* 手機：左右滑動換件，整本手帳往滑的方向帶過去 */
+body.is-mobile .book.slide-next { animation: m-next .22s ease-out; }
+body.is-mobile .book.slide-prev { animation: m-prev .22s ease-out; }
+@keyframes m-next { from { translate: 40px 0; opacity: .3; } }
+@keyframes m-prev { from { translate: -40px 0; opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { body.is-mobile .book.slide-next, body.is-mobile .book.slide-prev { animation: none; } }
+.m-pager { display: none; }
+body.is-mobile .m-pager { display: flex; position: sticky; bottom: 0; z-index: 4; gap: 8px; padding: 10px 16px; background: var(--color-paper); border-top: 1.5px dashed var(--color-line-strong); }
+body.is-mobile .m-pager .btn { flex: 1; }
+
+/* 閱讀模式切換：條列（A）｜手帳（B），記住上次選的 */
+.mode { display: inline-flex; padding: 3px; border-radius: 12px; border: 1.5px dashed var(--color-line-strong); }
+.mode a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 9px; color: var(--color-ink-2); text-decoration: none; font-size: 13px; font-weight: 500; }
+.mode a[aria-current="true"] { background: var(--color-oat-soft); color: var(--color-oat-ink); }
+.mode .ic { width: 18px; height: 18px; }
+body.is-mobile .mode span { display: none; }
+body.is-mobile .mode a { min-width: 44px; justify-content: center; padding: 0 8px; }
+</style>
+</head>
+<body>
+<div class="stage"><div class="frame">
+  <header class="app-header">
+    <span class="logo">My Closet</span>
+    <nav class="nav" aria-label="主要導覽"><a href="#">首頁</a><a href="#">我的衣櫃</a><a href="#">今日搭配</a><a href="#">搭配工作台</a><a href="#">穿搭日記</a><a href="#" aria-current="page">選購清單</a></nav>
+    <span class="avatar" aria-label="個人資料">J</span>
+  </header>
+
+  <main class="shell">
+    <div class="wbar">
+      <h1 class="tilt">選購清單</h1>
+      <nav class="tabs" aria-label="選購清單分頁"><a href="#" aria-current="page">清單</a><a href="#">比較</a></nav>
+      <div class="mode" role="group" aria-label="閱讀模式">
+        <a href="./split-pane.html"  title="條列模式（A）"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>條列</span></a>
+        <a href="./index-spread.html" aria-current="true" title="手帳模式（B）"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12M9 8h6"/></svg><span>手帳</span></a>
+      </div>
+      <label class="search"><svg class="ic" viewBox="0 0 24 24"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg><span class="sr-only">搜尋</span><input id="q" placeholder="搜尋名稱、店家或編號"></label>
+      <button class="btn hide-m" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>選取</button>
+      <button class="btn btn--oat" type="button" aria-label="加入選購"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="hide-m">加入選購</span></button>
+    </div>
+    <div class="filters" id="filters" role="group" aria-label="篩選"></div>
+
+    <div class="workspace" id="workspace">
+      <nav class="rail" id="rail" aria-label="候選索引"></nav>
+      <div class="book-wrap" id="book-wrap"><section class="book" id="book" aria-label="候選詳情"></section><div class="m-pager" id="m-pager"></div></div>
+    </div>
+  </main>
+</div></div>
+
+<div class="draft-bar" role="toolbar" aria-label="草稿工具列">
+  <span>草稿 B v2・示範資料</span>
+  <button type="button" data-view="desktop" aria-pressed="true">桌面 1440</button>
+  <button type="button" data-view="mobile" aria-pressed="false">手機 390</button>
+  <i></i>
+  <button type="button" data-state="normal" aria-pressed="true">正常</button>
+  <button type="button" data-state="empty" aria-pressed="false">空狀態</button>
+  <button type="button" data-state="loading" aria-pressed="false">載入中</button>
+  <button type="button" data-state="error" aria-pressed="false">錯誤</button>
+</div>
+
+<script>
+/* 示範資料（欄位對應 WishlistItem；不是真實商品） */
+const PARTS = {
+  outer: { label: '外套', dot: 'var(--color-mist)', soft: 'var(--color-mist-soft)' },
+  top: { label: '上衣', dot: 'var(--color-oat)', soft: 'var(--color-oat-soft)' },
+  bottom: { label: '下身', dot: 'var(--color-sage)', soft: 'var(--color-sage-soft)' },
+  bag: { label: '包包', dot: 'var(--color-rose)', soft: 'var(--color-rose-soft)' },
+  acc: { label: '配件', dot: 'var(--color-oat-edge)', soft: 'var(--color-apricot)' },
+}
+const STATUS = {
+  considering: { label: '考慮中', dot: 'var(--color-ink-3)' },
+  ready: { label: '準備購買', dot: 'var(--color-sage-deep)' },
+  bought: { label: '已購買', dot: 'var(--color-mist-deep)' },
+  dropped: { label: '已放棄', dot: 'var(--color-rose-deep)' },
+}
+const ITEMS = [
+  { id: 1, name: '半領抓褶磨毛上衣', shop: "That's mine.", size: 'F', part: 'top', type: '針織・毛衣', price: 769, status: 'ready', colors: [['奶白', '#F1EBDD'], ['灰色', '#A7A9AC']], mat: [['聚酯', 95, 'var(--color-mist)'], ['彈性', 5, 'var(--color-rose)']], flat: [['肩寬', 39], ['袖長', 61], ['胸寬', 43], ['衣長', 48]], note: 'Model 161cm/50kg\n肩寬 38 腰圍 68 肚臍圍 75 臀圍 90 大腿圍 50', added: '11/19' },
+  { id: 2, name: '絨面高級斜紋魚尾長裙', shop: '日和衣舍', size: '尚未決定', part: 'bottom', type: '長裙', price: 1406, status: 'ready', colors: [['灰黑', '#4A4A4C'], ['米杏', '#D9C6A6']], mat: [['聚酯', 95, 'var(--color-mist)'], ['彈性', 5, 'var(--color-rose)']], flat: [['腰寬', '32↔42'], ['臀寬', 45], ['裙長', 86]], note: '模特兒 165cm 穿 M，到腳踝上方', added: '11/18' },
+  { id: 3, name: '#770552 本檔必收高彈寬鬆緊直筒褲', shop: '尚未決定', size: 'S–L', part: 'bottom', type: '長褲', price: 590, status: 'ready', colors: [['灰', '#8D8E90'], ['黑', '#2C2B2A']], mat: [['棉', 70, 'var(--color-oat)'], ['聚酯', 30, 'var(--color-mist)']], flat: [['腰寬', '30↔40'], ['臀寬', 50], ['褲長', 100]], note: '', added: '11/18' },
+  { id: 4, name: '#66936 全鬆緊抽繩羊絨顯瘦車線直筒褲', shop: 'As.Hine', size: 'M–XL', part: 'bottom', type: '長褲', price: 590, status: 'considering', colors: [['黑', '#2C2B2A'], ['杏', '#E4D3B5']], mat: [['羊絨', 20, 'var(--color-oat)'], ['聚酯', 80, 'var(--color-mist)']], flat: [['腰寬', '33↔44'], ['褲長', 98]], note: '', added: '11/17' },
+  { id: 5, name: '霧面短版鋪棉外套', shop: 'Morning Lab', size: 'M', part: 'outer', type: '鋪棉外套', price: 1280, status: 'considering', colors: [['霧藍', '#8FA9B5']], mat: [['尼龍', 100, 'var(--color-mist)']], flat: [['肩寬', 52], ['衣長', 55]], note: '落肩，內搭針織也不卡', added: '11/16' },
+  { id: 6, name: '羊毛混紡長版大衣', shop: '日和衣舍', size: 'S', part: 'outer', type: '大衣', price: 2980, status: 'considering', colors: [['燕麥', '#CDB792'], ['深咖', '#5B4636']], mat: [['羊毛', 50, 'var(--color-oat)'], ['聚酯', 50, 'var(--color-mist)']], flat: [['肩寬', 42], ['袖長', 60], ['衣長', 110]], note: '', added: '11/15' },
+  { id: 7, name: '法式方領泡泡袖上衣', shop: '小日子選物', size: 'F', part: 'top', type: '襯衫', price: 690, status: 'considering', colors: [['白', '#F7F4EE']], mat: [['棉', 100, 'var(--color-oat)']], flat: [['胸寬', 48], ['衣長', 50]], note: '', added: '11/14' },
+  { id: 8, name: '坑條高領內搭', shop: "That's mine.", size: 'F', part: 'top', type: '內搭', price: 390, status: 'ready', colors: [['奶茶', '#C8A98A'], ['黑', '#2C2B2A']], mat: [['棉', 92, 'var(--color-oat)'], ['彈性', 8, 'var(--color-rose)']], flat: [['胸寬', 40], ['衣長', 56]], note: '', added: '11/13' },
+  { id: 9, name: '拼色條紋針織開襟', shop: 'Morning Lab', size: 'F', part: 'top', type: '針織・開襟', price: 1080, status: 'bought', colors: [['藍白', '#9DB3C4']], mat: [['棉', 60, 'var(--color-oat)'], ['壓克力', 40, 'var(--color-sage)']], flat: [['肩寬', 50], ['衣長', 58]], note: '', added: '11/10' },
+  { id: 10, name: '牛仔高腰寬褲', shop: '小日子選物', size: 'M', part: 'bottom', type: '長褲', price: 890, status: 'considering', colors: [['淺藍', '#9DB4CC']], mat: [['棉', 98, 'var(--color-oat)'], ['彈性', 2, 'var(--color-rose)']], flat: [['腰寬', 34], ['褲長', 102]], note: '', added: '11/09' },
+  { id: 11, name: '百褶燈芯絨半裙', shop: '日和衣舍', size: 'S', part: 'bottom', type: '中長裙', price: 980, status: 'dropped', colors: [['焦糖', '#B07A4A']], mat: [['棉', 100, 'var(--color-oat)']], flat: [['腰寬', 33], ['裙長', 72]], note: '', added: '11/05' },
+  { id: 12, name: '麂皮托特包', shop: 'Morning Lab', size: '—', part: 'bag', type: '托特包', price: 1580, status: 'considering', colors: [['可可', '#7A5A44']], mat: [['聚酯', 100, 'var(--color-mist)']], flat: [['寬', 38], ['高', 30]], note: '', added: '11/03' },
+  { id: 13, name: '珍珠髮夾三入組', shop: '小日子選物', size: '—', part: 'acc', type: '髮飾', price: 290, status: 'ready', colors: [['珍珠白', '#F2EEE6']], mat: [], flat: [], note: '', added: '11/02' },
+  { id: 14, name: '輕量防潑水風衣', shop: 'As.Hine', size: 'M', part: 'outer', type: '風衣', price: 1880, status: 'considering', colors: [['卡其', '#C2A878']], mat: [['聚酯', 100, 'var(--color-mist)']], flat: [['肩寬', 44], ['衣長', 98]], note: '', added: '10/30' },
+]
+const SHAPES = {
+  top: 'M8 4l4 2 4-2 5 4-3 4-2-1v10H8V11l-2 1-3-4z',
+  outer: 'M8 3l4 3 4-3 5 4-2 4-2-1v11h-4V9l-1-2-1 2v11H7V10l-2 1-2-4z',
+  bottom: 'M7 3h10l1 18h-4l-2-11-2 11H6z',
+  bag: 'M5 9h14l-1 11H6zM9 9V7a3 3 0 0 1 6 0v2',
+  acc: 'M6 12a2 2 0 1 0 0-.01M12 12a2 2 0 1 0 0-.01M18 12a2 2 0 1 0 0-.01',
+}
+const garment = (it, i = 0) => {
+  const hex = it.colors[i % it.colors.length]?.[1] ?? 'var(--color-tile)'
+  const d = it.type.includes('裙') ? 'M8 3h8l3 18H5z' : SHAPES[it.part]
+  return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="${hex}" stroke="var(--color-ink)" stroke-opacity=".35" stroke-width=".6" stroke-linejoin="round"/></svg>`
+}
+const nt = (n) => 'NT$' + n.toLocaleString('en-US')
+const $ = (id) => document.getElementById(id)
+let status = 'active', part = 'all', query = '', currentId = 1, pageState = 'normal'
+
+const STATUS_FILTERS = [['active', '進行中', (s) => s === 'considering' || s === 'ready'], ['ready', '準備購買', (s) => s === 'ready'], ['all', '全部', () => true], ['done', '已購買／放棄', (s) => s === 'bought' || s === 'dropped']]
+const filtered = () => ITEMS.filter((it) => STATUS_FILTERS.find((f) => f[0] === status)[2](it.status) && (part === 'all' || it.part === part) && (!query || (it.name + it.shop).includes(query)))
+const orderedIds = () => { const l = filtered(); return Object.keys(PARTS).flatMap((k) => l.filter((it) => it.part === k).map((it) => it.id)) }
+
+function renderFilters() {
+  const forStatus = ITEMS.filter((it) => part === 'all' || it.part === part)
+  const forPart = ITEMS.filter((it) => STATUS_FILTERS.find((f) => f[0] === status)[2](it.status))
+  $('filters').innerHTML =
+    STATUS_FILTERS.map(([k, l, fn]) => `<button type="button" class="chip" aria-pressed="${status === k}" data-status="${k}">${l} <span class="num">${forStatus.filter((it) => fn(it.status)).length}</span></button>`).join('') +
+    '<span class="sep" aria-hidden="true"></span>' +
+    [['all', { label: '全部部位' }], ...Object.entries(PARTS)].map(([k, p]) => `<button type="button" class="chip" aria-pressed="${part === k}" data-part="${k}">${p.dot ? `<span class="dot" style="background:${p.dot}"></span>` : ''}${p.label} <span class="num">${forPart.filter((it) => k === 'all' || it.part === k).length}</span></button>`).join('')
+}
+
+function renderRail() {
+  const list = filtered()
+  if (pageState === 'loading') { $('rail').innerHTML = '<ul class="tiles">' + '<li class="skel"></li>'.repeat(8) + '</ul>'; return }
+  if (pageState !== 'normal' || !list.length) { $('rail').innerHTML = ''; return }
+  const legend = `<div class="legend-s">${Object.values(STATUS).map((s) => `<span style="--c:${s.dot}">${s.label}</span>`).join('')}</div>`
+  $('rail').innerHTML = legend + Object.keys(PARTS).map((k) => [k, list.filter((it) => it.part === k)]).filter(([, g]) => g.length).map(([k, g]) => `
+    <section class="rail-group" aria-label="${PARTS[k].label}">
+      <h2 class="rail-h"><span class="lbl" style="background:${PARTS[k].soft}">${PARTS[k].label}</span><span class="num">${g.length} 件</span></h2>
+      <ul class="tiles">${g.map((it) => `
+        <li><button type="button" class="tile ${it.status === 'dropped' ? 'is-dropped' : ''}" data-id="${it.id}" aria-current="${it.id === currentId}" aria-label="${it.name}，${nt(it.price)}，${STATUS[it.status].label}">
+          <span class="tile-img" style="background:${PARTS[it.part].soft}">${garment(it)}<span class="st-dot" data-s="${it.status}" style="--c:${STATUS[it.status].dot}" title="${STATUS[it.status].label}"></span></span>
+          <span class="tile-price">${nt(it.price)}</span><span class="tile-name">${it.name}</span><span class="tt" role="tooltip">${it.name}</span>
+        </button></li>`).join('')}</ul>
+    </section>`).join('')
+}
+
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+const isMobile = () => document.body.classList.contains('is-mobile')
+let flipping = false
+
+/* 兩側露出的紙張厚度：翻到越後面，左邊越厚、右邊越薄（最多 4 層） */
+function stack(n, dir) {
+  if (n <= 0) return 'none'
+  return Array.from({ length: n }, (_, k) => `${dir * (k + 1) * 2}px ${(k + 1) * 1.5}px 0 ${k % 2 ? 'var(--color-line)' : 'var(--draft-page-edge)'}`).join(', ')
+}
+
+function renderBook(fx) {
+  const book = $('book')
+  const ids = orderedIds()
+  book.classList.remove('is-fade', 'slide-next', 'slide-prev')
+  if (pageState === 'loading') { book.innerHTML = '<div class="page page--left"><div class="photo-wrap"><div class="photo-main" style="background:var(--color-tile)"></div></div></div><div class="spine"></div><div class="page page--right"></div>'; return }
+  if (pageState === 'error') { book.innerHTML = '<div class="page" style="grid-column:1/-1;border-radius:8px;display:grid"><div class="state"><span class="tilt">讀不到清單</span>網路好像斷了，資料都還在。<button class="btn" type="button">再試一次</button></div></div>'; return }
+  if (pageState === 'empty' || !ids.length) { book.innerHTML = '<div class="page" style="grid-column:1/-1;border-radius:8px;display:grid"><div class="state"><span class="tilt">這一頁還空白</span>換個篩選，或把網拍看到的候選加進來。<button class="btn btn--oat" type="button">加入選購</button></div></div>'; return }
+  if (!ids.includes(currentId)) currentId = ids[0]
+  const cur = ITEMS.find((x) => x.id === currentId)
+  const idx = ids.indexOf(cur.id)
+  const matTotal = cur.mat.reduce((s, m) => s + m[1], 0)
+  const done = ids.length > 1 ? Math.round(idx / (ids.length - 1) * 4) : 0
+  book.style.setProperty('--stack-l', stack(done, -1))
+  book.style.setProperty('--stack-r', stack(4 - done, 1))
+  const partsHere = Object.keys(PARTS).filter((k) => ids.some((id) => ITEMS.find((x) => x.id === id).part === k))
+  book.innerHTML = `
+    <div class="page page--left">
+      <div class="photo-wrap"><div class="photo-main" style="background:${PARTS[cur.part].soft}" role="img" aria-label="${cur.name}・第 1 張">${garment(cur)}<span class="photo-count">1 / 5</span></div></div>
+      <div class="thumbs" role="group" aria-label="商品圖片">${[0, 1, 2, 3, 4].map((i) => `<button type="button" aria-pressed="${i === 0}" aria-label="第 ${i + 1} 張" style="background:${PARTS[cur.part].soft}">${garment(cur, i)}</button>`).join('')}</div>
+    </div>
+    <div class="spine" aria-hidden="true">${'<i class="ring"></i>'.repeat(11)}<span class="ribbon"></span></div>
+    <div class="page page--right" id="right" tabindex="-1">
+      <div class="page-top"><span class="status s-${cur.status}">${STATUS[cur.status].label} ▾</span><span class="grow"></span>
+        <a class="link" href="#">開完整頁面<svg class="ic" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M18 14v5H5V6h5"/></svg></a>
+        <button type="button" class="btn btn--ghost icon-btn" aria-label="編輯"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>
+        <button type="button" class="btn btn--ghost icon-btn" aria-label="更多動作"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button>
+      </div>
+      <div class="info">
+        <h2 class="title">${cur.name}</h2>
+        <div class="big-price">${nt(cur.price)}</div>
+        <div class="meta">${cur.shop}・預計尺寸 ${cur.size}・${PARTS[cur.part].label}・${cur.type}・加入於 <span class="num">${cur.added}</span></div>
+        <div class="actions"><button class="btn btn--oat" type="button">移至已購買</button><button class="btn" type="button">加入比較 ▾</button><a class="link" href="#">前往商品頁 ↗</a></div>
+        <div class="card"><h3>顏色</h3><div class="colors">${cur.colors.map(([n, h]) => `<span class="color"><i style="background:${h}"></i>${n}</span>`).join('')}</div></div>
+        ${cur.note ? `<div class="note"><h3>尺寸備註</h3>${cur.note.replace(/\n/g, '<br>')}</div>` : ''}
+        ${cur.flat.length ? `<div class="sizes"><h3>平放尺寸・cm・${PARTS[cur.part].label}</h3><dl class="dl">${cur.flat.map(([k, v]) => `<div><dt>${k}</dt><dd>${v} <small>cm</small></dd></div>`).join('')}</dl></div>` : ''}
+        ${cur.mat.length ? `<div class="card"><h3>材質・依比例</h3><div class="bar">${cur.mat.map(([, p, c]) => `<span style="flex:${p};background:${c}"></span>`).join('')}</div><div class="legend">${cur.mat.map(([n, p, c]) => `<span style="--c:${c}">${n} <b class="num">${Math.round(p / matTotal * 100)}%</b></span>`).join('')}</div></div>` : ''}
+        <div class="card"><h3>我的筆記</h3><span class="meta">（示範）想搭寬褲，冬天內搭要能塞進去。</span></div>
+      </div>
+    </div>
+    <button type="button" class="corner corner--prev" data-step="-1" aria-label="上一頁（←）" ${idx <= 0 ? 'disabled' : ''}><span>‹ 上一頁</span></button>
+    <button type="button" class="corner corner--next" data-step="1" aria-label="下一頁（→）" ${idx >= ids.length - 1 ? 'disabled' : ''}><span>下一頁 ›</span></button>
+    <nav class="ix" aria-label="分類索引">${Object.entries(PARTS).map(([k, p]) => `<button type="button" data-jump="${k}" style="--soft:${p.soft};--dot:${p.dot}" aria-current="${cur.part === k}" ${partsHere.includes(k) ? '' : 'disabled'}>${p.label}</button>`).join('')}</nav>
+    <div class="folio" aria-live="polite"><span>第 ${idx + 1} 頁・共 ${ids.length} 頁</span></div>`
+  if (fx === 'fade') book.classList.add('is-fade')
+  if (fx === 'slide-next' || fx === 'slide-prev') { void book.offsetWidth; book.classList.add(fx) }
+  $('m-pager').innerHTML = `<button class="btn" type="button" data-step="-1" ${idx <= 0 ? 'disabled' : ''}>‹ 上一件</button><button class="btn" type="button" data-step="1" ${idx >= ids.length - 1 ? 'disabled' : ''}>下一件 ›</button>`
+}
+
+/* 一張紙繞著中縫翻過去：
+   往後翻（dir>0）＝右頁掀起來翻到左邊，正面是舊的右頁、背面是新的左頁；
+   往前翻（dir<0）＝左頁翻回右邊，正面是舊的左頁、背面是新的右頁。
+   翻的過程中，對面那頁先蓋著舊內容，等紙落下才露出新的。 */
+function flipTo(id, dir) {
+  const book = $('book')
+  const oldL = book.querySelector('.page--left'), oldR = book.querySelector('.page--right')
+  if (!oldL || !oldR || reduceMotion() || isMobile() || flipping) { currentId = id; renderBook(isMobile() ? (dir > 0 ? 'slide-next' : 'slide-prev') : 'fade'); return }
+  const box = (el) => ({ left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight })
+  const clone = (el) => { const c = el.cloneNode(true); c.removeAttribute('id'); c.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id')); c.querySelectorAll('.corner').forEach((n) => n.remove()); return c }
+  const turning = dir > 0 ? oldR : oldL, facing = dir > 0 ? oldL : oldR
+  const tBox = box(turning), fBox = box(facing)
+  const front = clone(turning), scrollTop = oldR.scrollTop
+  const under = document.createElement('div'); under.className = 'under'; under.setAttribute('aria-hidden', 'true')
+  Object.assign(under.style, { left: fBox.left + 'px', top: fBox.top + 'px', width: fBox.width + 'px', height: fBox.height + 'px' })
+  const underPage = clone(facing); underPage.style.height = '100%'; under.append(underPage)
+
+  currentId = id
+  renderBook()
+  const newFacing = book.querySelector(dir > 0 ? '.page--left' : '.page--right')
+  const back = clone(newFacing)
+
+  const sheet = document.createElement('div'); sheet.className = 'sheet ' + (dir > 0 ? 'to-left' : 'to-right'); sheet.setAttribute('aria-hidden', 'true')
+  Object.assign(sheet.style, { left: tBox.left + 'px', top: tBox.top + 'px', width: tBox.width + 'px', height: tBox.height + 'px' })
+  const f = document.createElement('div'); f.className = 'face face--front'; f.append(front)
+  const b = document.createElement('div'); b.className = 'face face--back'; b.append(back)
+  sheet.append(f, b)
+  book.append(under, sheet)
+  if (dir > 0) front.scrollTop = scrollTop
+  flipping = true
+  sheet.addEventListener('animationend', (e) => { if (e.target !== sheet) return; sheet.remove(); under.remove(); flipping = false }, { once: false })
+  setTimeout(() => { sheet.remove(); under.remove(); flipping = false }, 1200)
+}
+
+function select(id) {
+  const ids = orderedIds()
+  const from = ids.indexOf(currentId), to = ids.indexOf(id)
+  if (id === currentId) return
+  document.querySelectorAll('.tile').forEach((t) => t.setAttribute('aria-current', String(Number(t.dataset.id) === id)))
+  flipTo(id, to >= from ? 1 : -1)
+  document.querySelector(`.tile[data-id="${id}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduceMotion() ? 'auto' : 'smooth' })
+  if (isMobile()) $('book-wrap').scrollTop = 0
+}
+function step(d) { const ids = orderedIds(); const i = ids.indexOf(currentId); const n = ids[Math.min(ids.length - 1, Math.max(0, i + d))]; if (n != null && n !== currentId) select(n) }
+function jump(part) { const id = orderedIds().find((x) => ITEMS.find((it) => it.id === x).part === part); if (id != null) select(id) }
+function markCut() { document.querySelectorAll('.tile').forEach((t) => { const n = t.querySelector('.tile-name'); t.classList.toggle('is-cut', n.scrollWidth > n.clientWidth + 1) }) }
+function renderAll() { renderFilters(); renderRail(); markCut(); renderBook() }
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('.tile'); if (t) return select(Number(t.dataset.id))
+  const s = e.target.closest('[data-status]'); if (s) { status = s.dataset.status; return renderAll() }
+  const p = e.target.closest('[data-part]'); if (p) { part = p.dataset.part; return renderAll() }
+  const st = e.target.closest('[data-step]'); if (st) return step(Number(st.dataset.step))
+  const jp = e.target.closest('[data-jump]'); if (jp) return jump(jp.dataset.jump)
+  const v = e.target.closest('[data-view]'); if (v) { document.body.classList.toggle('is-mobile', v.dataset.view === 'mobile'); document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b === v))); return }
+  const ps = e.target.closest('[data-state]'); if (ps) { pageState = ps.dataset.state; document.querySelectorAll('[data-state]').forEach((b) => b.setAttribute('aria-pressed', String(b === ps))); return renderAll() }
+})
+$('q').oninput = (e) => { query = e.target.value.trim(); renderRail(); markCut(); renderBook() }
+/* 鍵盤：← → 翻頁（輸入框裡不攔） */
+document.addEventListener('keydown', (e) => {
+  if (e.target.matches('input, textarea')) return
+  if (e.key === 'ArrowRight') { e.preventDefault(); step(1) }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1) }
+})
+/* 手機：在手帳上左右滑動換件 */
+let tx = null, ty = null
+$('book-wrap').addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; ty = e.touches[0].clientY }, { passive: true })
+$('book-wrap').addEventListener('touchend', (e) => { if (tx == null) return; const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; tx = null; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1) })
+renderAll()
+document.querySelectorAll('.mode a').forEach((a) => a.addEventListener('click', () => { if (document.body.classList.contains('is-mobile')) a.href += '#mobile' }))
+/* 網址加 #mobile 直接開手機版 */
+if (location.hash === '#mobile') document.querySelector('[data-view="mobile"]').click()
+</script>
+</body>
+</html>

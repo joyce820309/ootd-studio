@@ -338,6 +338,20 @@ export function ReviewPage() {
     }
   }
 
+  /** 直接修改已貼上的 AI 覆盤；清空就回到「複製資料給 AI／貼上回覆」 */
+  const saveAiSummary = async (text: string) => {
+    if (!record) return
+    const aiSummary = toLines(text)
+    try {
+      await updateReviewRecord(record.id, { aiSummary })
+      patchRecord({ aiSummary })
+      setToast({ tone: 'success', text: '已更新 AI 覆盤。' })
+    } catch (cause) {
+      setToast({ tone: 'error', text: cause instanceof Error ? cause.message : 'AI 覆盤沒能儲存。' })
+      throw cause
+    }
+  }
+
   const toggleRule = async (rule: LessonRule, active: boolean) => {
     upsertRule({ ...rule, active })
     try {
@@ -560,8 +574,10 @@ export function ReviewPage() {
                     variant="mixed"
                     title="AI 覆盤"
                     headingLevel="h2"
-                    badge="AI・參考用"
                     items={record.aiSummary}
+                    editable
+                    onSave={saveAiSummary}
+                    placeholder="寫下 AI 覆盤的重點…"
                     footnote={record.aiPastedAt ? `${shortDate(toISODate(new Date(record.aiPastedAt)))} 從外部 AI 貼上` : '從外部 AI 貼上'}
                   />
                   <Button variant="ghost" className="self-end px-2.5 text-[13px]" onClick={() => setAiTab('copy')}>

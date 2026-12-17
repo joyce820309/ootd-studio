@@ -951,12 +951,19 @@ export async function markWishlistBought(id: string, purchase: { purchaseDate: s
         brand: wish.brand,
         size: size ?? wish.size,
         necklineSize: wish.necklineSize,
+        material: wish.material,
+        materialComposition: wish.materialComposition,
+        materialPercentages: wish.materialPercentages ? { ...wish.materialPercentages } : undefined,
         flatMeasurements: { ...wish.flatMeasurements },
         flatStretch: { ...wish.flatStretch },
         features: normalizeFeatureTags(wish.features),
         featureSuggestionsDismissed: [...(wish.featureSuggestionsDismissed ?? [])],
         status: 'ok',
+        purchaseDate: purchase.purchaseDate,
         purchasePrice: price ?? undefined,
+        store: wish.shop || undefined,
+        productUrl: wish.url,
+        note: wish.reason,
         cutoutUrl: photos.find((photo) => photo.isCover)?.url ?? wish.cutoutUrl,
         shape: wish.shape,
         wearCount: 0,
@@ -983,7 +990,9 @@ export async function markWishlistBought(id: string, purchase: { purchaseDate: s
   if (!selectedPieces.length) throw new Error('請至少選擇一個購買顏色。')
   const categories = await fetchCategories()
   const primaryPart = data.primary_part ?? data.slot
-  const category = categories.find((entry) => entry.slot === primaryPart) ?? categories.find((entry) => entry.id === data.category_id)
+  const category = categories.find((entry) => entry.id === data.category_id && entry.slot === primaryPart)
+    ?? categories.find((entry) => entry.slot === primaryPart)
+    ?? categories.find((entry) => entry.id === data.category_id)
   if (!category) throw new Error('找不到對應的衣物分類，請先到衣櫃確認分類設定。')
   const { data: { user }, error: userError } = await client.auth.getUser()
   if (userError) throw userError

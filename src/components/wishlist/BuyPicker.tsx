@@ -219,15 +219,18 @@ function PriceField({ label, value, short, onCommit }: { label: string; value: n
 
 /* ── 摘要 ─────────────────────────────────────────── */
 
+/** 每項前面都有「・」，外層往左推 16px 並裁切，所以每行第一項的「・」被藏起來：同一行才有分隔點，換行就沒有 */
 const LineList = ({ lines, item }: { lines: BuyLine[]; item: WishlistItem }) => (
-  <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
-    {lines.map((line, index) => (
-      <span key={buyLineKey(line)} className="inline-flex items-center gap-1.5">
-        {index > 0 && <span aria-hidden="true">・</span>}
-        <span aria-hidden="true" className="buy-picker__dot" style={{ background: line.hex ?? item.colorHex }} />
-        {buyLineLabel(line)} × <span className="font-num tabular">{line.qty}</span>
-      </span>
-    ))}
+  <span className="block min-w-0 overflow-hidden">
+    <span className="-ml-4 flex flex-wrap items-center gap-y-0.5">
+      {lines.map((line) => (
+        <span key={buyLineKey(line)} className="inline-flex items-center gap-1.5">
+          <span aria-hidden="true" className="w-4 text-center">・</span>
+          <span aria-hidden="true" className="buy-picker__dot" style={{ background: line.hex ?? item.colorHex }} />
+          {buyLineLabel(line)} × <span className="font-num tabular">{line.qty}</span>
+        </span>
+      ))}
+    </span>
   </span>
 )
 
