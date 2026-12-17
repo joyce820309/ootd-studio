@@ -71,6 +71,28 @@ a{color:#3E6270}
 .ft[data-s="sug"]{border:1.5px dashed #3E6270;background:#EEF4F6;color:#24424D}
 .ft[data-s="on"]{background:#3B2F25;border-color:#3B2F25;color:#FBF4E8}
 .why{flex-basis:100%;font-size:12px;line-height:1.6;color:#5A4A3C}
+/* ColorNamesTip（B29 ④） */
+.cell:has(.cnw){align-content:flex-start;align-self:start}
+.cnw{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:12px;width:100%}
+.cdots{display:inline-flex;align-items:center;gap:8px;padding:6px 8px;margin:-6px -8px;border-radius:12px;cursor:pointer;border:0;background:transparent;font:inherit;color:inherit}
+.cdots:hover,.cdots[data-on="true"]{background:#F3E9D9}
+.cdots b{font:600 14px Nunito,'Chiron GoRound TC';margin-right:2px}
+.cdots .dt{width:18px;height:18px}
+.cl{--bd:#C9DBE1;position:relative;max-width:100%;box-sizing:border-box;padding:7px 12px;border-radius:14px;border:4px solid var(--bd);background:#FFFCF6;font-size:13px;line-height:1.9;display:flex;flex-wrap:wrap;align-items:center;column-gap:4px}
+.cl::before{content:"";position:absolute;left:18px;top:-15px;border-style:solid;border-width:0 11px 12px;border-color:transparent transparent var(--bd)}
+.cl::after{content:"";position:absolute;left:23px;top:-7px;border-style:solid;border-width:0 6px 6px;border-color:transparent transparent #FFFCF6}
+.cl.fl{position:absolute;left:0;top:42px;z-index:8;width:max-content;max-width:100%;box-shadow:0 6px 16px rgba(120,90,50,.14)}
+.cl[data-pin="true"]{--bd:#EDCF98;background:#FFF9EE;padding-right:40px;width:max-content}
+.cl[data-pin="true"]::after{border-color:transparent transparent #FFF9EE}
+.cl .cn{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.cl .cn i{width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(59,47,37,.25)}
+.cl .cn[data-fav="true"] .nm{font-weight:700;text-decoration:underline 2px #E2B866;text-underline-offset:3px}
+.cl .sl{color:#B9A68C;margin:0 2px}
+.cl .cp{position:absolute;right:4px;top:4px;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:#74624F;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.cl .cp svg,.pinall svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.pinall{margin-left:auto;align-self:center;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;border:1.5px solid #D9C7AC;background:#FFFCF6;font:500 12.5px 'Chiron GoRound TC';color:#3B2F25;cursor:pointer}
+.pinall[aria-pressed="true"]{background:#3B2F25;border-color:#3B2F25;color:#F2CF8E}
+.tagnew{font:600 10.5px Nunito;padding:1px 6px;border-radius:6px;background:#C9DBE1;color:#24424D;margin-left:4px}
 .fstack{position:fixed;right:24px;bottom:24px;z-index:25;display:flex;flex-direction:column;align-items:center;gap:8px}
 .fa{position:relative;width:44px;height:44px;border-radius:8px;border:1.5px solid #D9C7AC;background:#FFFCF6;color:#3B2F25;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;box-shadow:0 1px 0 rgba(59,47,37,.05),0 10px 20px -10px rgba(59,47,37,.45);transition:border-color .15s,transform .15s}
 .fa svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -181,7 +203,7 @@ a{color:#3E6270}
 
       <sc-for list="{{sections}}" as="s" hint-placeholder-count="4">
         <div style="display:flex;flex-direction:column">
-          <h3 class="hd" style="margin:12px 0 0;font-size:17px;display:flex;align-items:baseline;gap:10px"><span>{{s.t}}</span><span style="font:400 11.5px 'Chiron GoRound TC';color:#5A4A3C">{{s.hint}}</span></h3>
+          <h3 class="hd" style="margin:12px 0 0;font-size:17px;display:flex;align-items:baseline;gap:10px;min-height:34px"><span>{{s.t}}</span><span style="font:400 11.5px 'Chiron GoRound TC';color:#5A4A3C">{{s.hint}}</span><sc-if value="{{s.pinAll}}" hint-placeholder-val="{{ false }}"><button type="button" class="pinall" aria-pressed="{{s.pinAll.on}}" onClick="{{s.pinAll.tog}}"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"></path></svg>{{s.pinAll.l}}</button></sc-if></h3>
           <sc-if value="{{s.isNotes}}" hint-placeholder-val="{{ false }}">
             <div class="g" style="border-top:1.5px dashed #EADCC6">
               <span class="rl" style="justify-content:flex-start;padding-top:12px"><span class="me">原文照貼，不判斷</span></span>
@@ -195,7 +217,7 @@ a{color:#3E6270}
             <div class="g" style="border-top:1.5px dashed #EADCC6">
               <span class="rl"><span>{{r.label}}</span><sc-if value="{{r.me}}" hint-placeholder-val="{{ false }}"><span class="me">{{r.me}}</span></sc-if></span>
               <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="3">
-                <span class="cell"><span class="{{c.cls}}" style="font-weight:{{c.w}}">{{c.v}}</span><sc-for list="{{c.dots}}" as="d" hint-placeholder-count="0"><span class="dt" style="background:{{d.h}};outline:{{d.ol}};outline-offset:2px" title="{{d.n}}"></span></sc-for><sc-if value="{{c.chip}}" hint-placeholder-val="{{ false }}"><span class="ch" style="background:{{c.cb}};color:{{c.cf}}">{{c.chip}}</span></sc-if><sc-if value="{{c.dup}}" hint-placeholder-val="{{ false }}"><span class="why"><span>同：{{c.dup.same}}</span><span style="color:#B9A88E">｜</span><span>不同：{{c.dup.diff}}</span><sc-if value="{{c.dup.few}}" hint-placeholder-val="{{ false }}"><span style="color:#74624F">・依據較少</span></sc-if></span><sc-if value="{{c.dup.fill}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{c.dup.onFill}}" style="min-height:36px;padding:0;border:0;background:none;font:500 12.5px 'Chiron GoRound TC';color:#3E6270;text-decoration:underline;cursor:pointer;text-align:left">「{{c.dup.ref}}」還沒有特徵，幫它補 →</button></sc-if><sc-if value="{{c.dup.done}}" hint-placeholder-val="{{ false }}"><span class="why" style="color:#3F5A3B">已幫「{{c.dup.ref}}」補 3 個特徵，重新比過了</span></sc-if><sc-if value="{{c.dup.pop}}" hint-placeholder-val="{{ false }}">
+                <span class="cell"><sc-if value="{{c.cn}}" hint-placeholder-val="{{ false }}"><div class="cnw"><button type="button" class="cdots" data-on="{{c.cn.on}}" aria-expanded="{{c.cn.on}}" aria-label="{{c.cn.aria}}" onClick="{{c.cn.tog}}"><b>{{c.cn.n}} 色</b><sc-for list="{{c.cn.list}}" as="d" hint-placeholder-count="3"><span class="dt" style="background:{{d.hex}};outline:{{d.ol}};outline-offset:2px"></span></sc-for></button><sc-if value="{{c.cn.float}}" hint-placeholder-val="{{ false }}"><div class="cl fl" role="tooltip"><sc-for list="{{c.cn.list}}" as="d" hint-placeholder-count="3"><span class="cn" data-fav="{{d.fav}}"><i style="background:{{d.hex}}"></i><span class="nm">{{d.name}}</span><sc-if value="{{d.sep}}" hint-placeholder-val="{{ false }}"><span class="sl">／</span></sc-if></span></sc-for></div></sc-if><sc-if value="{{c.cn.on}}" hint-placeholder-val="{{ false }}"><div class="cl" data-pin="true"><sc-for list="{{c.cn.list}}" as="d" hint-placeholder-count="3"><span class="cn" data-fav="{{d.fav}}"><i style="background:{{d.hex}}"></i><span class="nm">{{d.name}}</span><sc-if value="{{d.sep}}" hint-placeholder-val="{{ false }}"><span class="sl">／</span></sc-if></span></sc-for><button type="button" class="cp" aria-label="複製色名"><svg viewBox="0 0 24 24"><path d="M8 8h11v12H8zM5 16V4h11"></path></svg></button></div></sc-if></div></sc-if><span class="{{c.cls}}" style="font-weight:{{c.w}}">{{c.v}}</span><sc-for list="{{c.dots}}" as="d" hint-placeholder-count="0"><span class="dt" style="background:{{d.h}};outline:{{d.ol}};outline-offset:2px" title="{{d.n}}"></span></sc-for><sc-if value="{{c.chip}}" hint-placeholder-val="{{ false }}"><span class="ch" style="background:{{c.cb}};color:{{c.cf}}">{{c.chip}}</span></sc-if><sc-if value="{{c.dup}}" hint-placeholder-val="{{ false }}"><span class="why"><span>同：{{c.dup.same}}</span><span style="color:#B9A88E">｜</span><span>不同：{{c.dup.diff}}</span><sc-if value="{{c.dup.few}}" hint-placeholder-val="{{ false }}"><span style="color:#74624F">・依據較少</span></sc-if></span><sc-if value="{{c.dup.fill}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{c.dup.onFill}}" style="min-height:36px;padding:0;border:0;background:none;font:500 12.5px 'Chiron GoRound TC';color:#3E6270;text-decoration:underline;cursor:pointer;text-align:left">「{{c.dup.ref}}」還沒有特徵，幫它補 →</button></sc-if><sc-if value="{{c.dup.done}}" hint-placeholder-val="{{ false }}"><span class="why" style="color:#3F5A3B">已幫「{{c.dup.ref}}」補 3 個特徵，重新比過了</span></sc-if><sc-if value="{{c.dup.pop}}" hint-placeholder-val="{{ false }}">
                   <div role="dialog" aria-labelledby="fp" class="paper" style="position:absolute;left:0;top:100%;z-index:12;width:380px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;box-shadow:0 18px 36px -12px rgba(59,47,37,.5),0 0 0 1.5px #EADCC6">
                     <div style="display:flex;align-items:center;gap:10px"><span style="width:36px;height:44px;border-radius:8px;background:#E8E2DA;flex:none"></span><span style="display:flex;flex-direction:column"><b id="fp" style="font-size:14px">幫「{{c.dup.ref}}」補特徵</b><span style="font-size:11.5px;color:#5A4A3C">衣櫃・下身・褲子・虛線是從名稱找到的</span></span></div>
                     <span style="font-size:12px;color:#74624F">腰高</span><span style="display:flex;gap:6px"><span class="ft" data-s="sug">高腰</span><span class="ft">中腰</span><span class="ft">低腰</span></span>
@@ -255,6 +277,11 @@ a{color:#3E6270}
           <p>用 <span class="num">button role="switch" aria-checked</span>，整個文字都可以點。</p>
           <p>順序：價格（只留售價）→ 商品頁尺寸表 →（尺寸 vs 我的身體）→ 顏色 → 我的筆記 → 材質與版型 → 跟衣櫃 → 購買。某一列所有商品都沒資料就不顯示；整區都空就連標題一起藏。</p><p>收合改到最後面：價格、尺寸表、顏色、筆記一律完整顯示；材質與版型、跟衣櫃、購買預設收起，用右下角懸浮按鈕（B26：回到頂端、展開／收起、採購籃）一次展開／收起。</p>
         </div>
+        <div class="spec" style="grid-column:1 / -1;flex-direction:row;gap:24px;box-shadow:inset 0 0 0 2px #C9DBE1">
+          <div style="flex:0 0 260px;display:flex;flex-direction:column;gap:6px"><b style="font-size:14px">4・顏色列：色名提示 <span class="tagnew">B29 ④</span></b><p>上面「顏色 › 可選」可以直接點來試：第 1 欄已釘住、第 2 欄是滑過的樣子。</p></div>
+          <p style="flex:1">每欄「N 色＋色點」整塊是一個按鈕。<b>滑過</b>：下方浮出霧藍框泡泡，照 colors 陣列順序列出「● 色名／● 色名」，最寬＝該欄，蓋在下方內容上。<b>點一下</b>：釘住，泡泡改排進這一列（框變燕麥黃、右上 ⧉ 複製），把列撐高，不蓋到「我的筆記」。區塊標題右邊「釘住全部色名」一次攤開所有欄。拿掉每顆色點原本各自的小提示與 title。</p>
+          <p style="flex:1">釘住狀態放在比較頁 state，key 用 item id（拖曳排序、手機切欄時跟著商品走）；移除商品就刪掉、切換到別組比較就清空、不存資料庫。Esc 只關浮動泡泡。名稱用 name_custom → name → 「未命名」。</p>
+        </div>
       </div>
     </section>
   </main>
@@ -289,7 +316,7 @@ a{color:#3E6270}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2120}}'>
 class Component extends DCLogic {
-  constructor(p) { super(p); this.state = { diff: false, rename: false, menu: false, compact: false, open: false, dlg: null, decided: null, pop: false, filled: false }; }
+  constructor(p) { super(p); this.state = { cpin: [true, false, false], hov: true, diff: false, rename: false, menu: false, compact: false, open: false, dlg: null, decided: null, pop: false, filled: false }; }
   renderVals() {
     const st = this.state;
     const SAGE = ['#E6EEE2', '#3F5A3B'], ROSE = ['#F4DDD6', '#8E4A3E'], OAT = ['#F6E7C6', '#5A3F12'], MIST = ['#DCE8EC', '#24424D'], GRAY = ['#F3E7D4', '#5A4A3C'];
@@ -301,7 +328,11 @@ class Component extends DCLogic {
       { short: '羊毛直筒寬褲', name: '奶油白羊毛直筒寬褲', price: 'NT$2,280', shop: '蝦皮', hex: '#F2EADB', bg: '#E6EEE2', tilt: -1, size: 'L', sizeNote: '只剩 L', also: '',
         notes: 'L 腰38 臀50 長102 大腿30' }
     ];
-    const c = (v, o) => Object.assign({ v, cls: '', w: 400, dots: [], chip: '', dup: false }, o || {});
+    const c = (v, o) => Object.assign({ v, cls: '', w: 400, dots: [], chip: '', dup: false, cn: false }, o || {});
+    const cp = st.cpin, allP = cp.every(Boolean);
+    const cn = (i, a) => c('', { cn: { n: a.length, on: cp[i], float: st.hov && i === 1 && !cp[i], aria: '顏色：' + a.map(x => x[1]).join('、'),
+      tog: () => { const q = cp.slice(); q[i] = !q[i]; this.setState({ cpin: q, hov: false }); },
+      list: a.map(([hex, name, fav], k) => ({ hex, name, fav: fav ? 'true' : 'false', ol: fav ? '2px solid #3B2F25' : 'none', sep: k < a.length - 1 })) } });
     const chip = (t, k) => ({ chip: t, cb: k[0], cf: k[1] });
     const n = (v, o) => c(v, Object.assign({ cls: 'num' }, o || {}));
     const dots = a => a.map(([h, nn, on]) => ({ h, n: nn, ol: on ? '2px solid #3B2F25' : 'none' }));
@@ -315,8 +346,8 @@ class Component extends DCLogic {
         { label: '臀圍', me: '我 92', cells: [n('60', chip('寬鬆', MIST)), n('62', chip('寬鬆', MIST)), n('50', chip('合身', SAGE))] },
         { label: '褲長', me: '', cells: [n('97'), n('95'), n('102')] }
       ] },
-      { t: '顏色', hint: '框起來的是「最想要」', rows: [
-        { label: '可選', cells: [c('3 色', { dots: dots([['#EAD9C6', '杏', 1], ['#232322', '黑'], ['#6B4A36', '深咖']]) }), c('3 色', { dots: dots([['#2B2724', '黑', 1], ['#6B4A36', '深咖'], ['#F3EDE1', '奶白']]) }), c('1 色', { dots: dots([['#F3EDE1', '奶白', 1]]) })] }
+      { t: '顏色', hint: '框起來的是「最想要」・點色點可釘住色名', pinAll: { on: allP ? 'true' : 'false', l: allP ? '放開全部色名' : '釘住全部色名', tog: () => this.setState({ cpin: [!allP, !allP, !allP], hov: false }) }, rows: [
+        { label: '可選', cells: [cn(0, [['#EAD9C6', '燕麥杏', 1], ['#232322', '經典黑'], ['#6B4A36', '深咖啡']]), cn(1, [['#2B2724', '黑', 1], ['#6B4A36', '深咖'], ['#F3EDE1', '奶白'], ['#8A8F96', '霧灰']]), cn(2, [['#F3EDE1', '奶油白', 1]])] }
       ] },
       { t: '我的筆記', hint: '', rows: [
         { label: '', cells: [c('內磨毛很暖，怕太厚'), c('撞色收邊很可愛，毛呢會不會起毛球？'), c('—')] }
@@ -344,7 +375,7 @@ class Component extends DCLogic {
       ] }
     ];
     const open = st.open;
-    const all = S.map(s => Object.assign({ isNotes: false }, s, { rows: s.rows.filter(r => !r.empty && !(st.diff && r.same)).map(r => Object.assign({ me: '' }, r)) })).filter(s => s.isNotes || s.rows.length);
+    const all = S.map(s => Object.assign({ isNotes: false, pinAll: false }, s, { rows: s.rows.filter(r => !r.empty && !(st.diff && r.same)).map(r => Object.assign({ me: '' }, r)) })).filter(s => s.isNotes || s.rows.length);
     const foldList = all.filter(s => s.fold);
     const sections = all.filter(s => open || !s.fold);
     const items = IT.map((it, i) => Object.assign({}, it, {

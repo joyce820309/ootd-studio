@@ -52,6 +52,28 @@ a{color:#3E6270}
 .dt{display:inline-block;width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px rgba(59,47,37,.18)}
 .arw{width:44px;height:44px;border:0;background:none;display:inline-flex;align-items:center;justify-content:center;color:#3B2F25;cursor:pointer;flex:none}
 .cell{display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-size:14px;line-height:1.5;min-width:0}
+/* ColorNamesTip（B29 ④） */
+.cnw{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:12px;width:100%}
+.cdots{display:inline-flex;align-items:center;gap:8px;padding:6px 8px;margin:-6px -8px;border-radius:12px;cursor:pointer;border:0;background:transparent;font:inherit;color:inherit}
+.cdots:hover,.cdots[data-on="true"]{background:#F3E9D9}
+.cdots b{font:600 14px Nunito,'Chiron GoRound TC';margin-right:2px}
+.cdots .dt{width:18px;height:18px}
+.cl{--bd:#C9DBE1;position:relative;max-width:100%;box-sizing:border-box;padding:7px 12px;border-radius:14px;border:4px solid var(--bd);background:#FFFCF6;font-size:13px;line-height:1.9;display:flex;flex-wrap:wrap;align-items:center;column-gap:4px}
+.cl::before{content:"";position:absolute;left:18px;top:-15px;border-style:solid;border-width:0 11px 12px;border-color:transparent transparent var(--bd)}
+.cl::after{content:"";position:absolute;left:23px;top:-7px;border-style:solid;border-width:0 6px 6px;border-color:transparent transparent #FFFCF6}
+.cl.fl{position:absolute;left:0;top:42px;z-index:8;width:max-content;max-width:100%;box-shadow:0 6px 16px rgba(120,90,50,.14)}
+.cl[data-pin="true"]{--bd:#EDCF98;background:#FFF9EE;padding-right:40px;width:max-content}
+.cl[data-pin="true"]::after{border-color:transparent transparent #FFF9EE}
+.cl .cn{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.cl .cn i{width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(59,47,37,.25)}
+.cl .cn[data-fav="true"] .nm{font-weight:700;text-decoration:underline 2px #E2B866;text-underline-offset:3px}
+.cl .sl{color:#B9A68C;margin:0 2px}
+.cl .cp{position:absolute;right:4px;top:4px;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:#74624F;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.cl .cp svg,.pinall svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.pinall{margin-left:auto;height:30px!important;padding:0 10px!important;font-size:12px!important;align-self:center;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;border:1.5px solid #D9C7AC;background:#FFFCF6;font:500 12.5px 'Chiron GoRound TC';color:#3B2F25;cursor:pointer}
+.pinall[aria-pressed="true"]{background:#3B2F25;border-color:#3B2F25;color:#F2CF8E}
+.tagnew{font:600 10.5px Nunito;padding:1px 6px;border-radius:6px;background:#C9DBE1;color:#24424D;margin-left:4px}
+.cl{font-size:12.5px}
 .fstack{position:fixed;right:24px;bottom:24px;z-index:25;display:flex;flex-direction:column;align-items:center;gap:8px}
 .fa{position:relative;width:44px;height:44px;border-radius:8px;border:1.5px solid #D9C7AC;background:#FFFCF6;color:#3B2F25;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;box-shadow:0 1px 0 rgba(59,47,37,.05),0 10px 20px -10px rgba(59,47,37,.45);transition:border-color .15s,transform .15s}
 .fa svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -94,13 +116,13 @@ a{color:#3E6270}
   <main style="padding:0 12px 120px">
     <sc-for list="{{sections}}" as="s" hint-placeholder-count="4">
       <section style="display:flex;flex-direction:column">
-        <h2 class="hd" style="margin:16px 4px 2px;font-size:18px">{{s.t}}</h2>
+        <h2 class="hd" style="margin:16px 4px 2px;font-size:18px;display:flex;align-items:center;gap:8px;min-height:32px"><span>{{s.t}}</span><sc-if value="{{s.pinAll}}" hint-placeholder-val="{{ false }}"><button type="button" class="pinall" aria-pressed="{{s.pinAll.on}}" onClick="{{s.pinAll.tog}}"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"></path></svg>{{s.pinAll.l}}</button></sc-if></h2>
         <sc-for list="{{s.rows}}" as="r" hint-placeholder-count="3">
           <div style="display:flex;flex-direction:column;gap:6px;padding:10px 4px;border-top:1.5px dashed #EADCC6">
             <span style="display:flex;align-items:baseline;gap:8px;font-size:12px;color:#5A4A3C"><span>{{r.label}}</span><sc-if value="{{r.me}}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;color:#74624F">{{r.me}}</span></sc-if></span>
             <div class="two">
               <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="2">
-                <span class="cell"><sc-if value="{{c.isNote}}" hint-placeholder-val="{{ false }}"><span style="width:100%;padding:8px 9px;border-radius:10px;background:#EEF4F6;font-size:12px;line-height:1.7;color:#24323A;white-space:pre-line">{{c.v}}</span></sc-if><span style="display:{{c.disp}};align-items:center;gap:5px;flex-wrap:wrap"><span class="{{c.cls}}" style="font-weight:{{c.w}}">{{c.v}}</span><sc-for list="{{c.dots}}" as="d" hint-placeholder-count="0"><span class="dt" style="background:{{d.h}};outline:{{d.ol}};outline-offset:2px"></span></sc-for></span><sc-if value="{{c.chip}}" hint-placeholder-val="{{ false }}"><span class="ch" style="background:{{c.cb}};color:{{c.cf}}">{{c.chip}}</span></sc-if></span>
+                <span class="cell"><sc-if value="{{c.cn}}" hint-placeholder-val="{{ false }}"><div class="cnw"><button type="button" class="cdots" data-on="{{c.cn.on}}" aria-expanded="{{c.cn.on}}" aria-label="{{c.cn.aria}}" onClick="{{c.cn.tog}}"><b>{{c.cn.n}} 色</b><sc-for list="{{c.cn.list}}" as="d" hint-placeholder-count="3"><span class="dt" style="background:{{d.hex}};outline:{{d.ol}};outline-offset:2px"></span></sc-for></button><sc-if value="{{c.cn.float}}" hint-placeholder-val="{{ false }}"><div class="cl fl" role="tooltip"><sc-for list="{{c.cn.list}}" as="d" hint-placeholder-count="3"><span class="cn" data-fav="{{d.fav}}"><i style="background:{{d.hex}}"></i><span class="nm">{{d.name}}</span><sc-if value="{{d.sep}}" hint-placeholder-val="{{ false }}"><span class="sl">／</span></sc-if></span></sc-for></div></sc-if><sc-if value="{{c.cn.on}}" hint-placeholder-val="{{ false }}"><div class="cl" data-pin="true"><sc-for list="{{c.cn.list}}" as="d" hint-placeholder-count="3"><span class="cn" data-fav="{{d.fav}}"><i style="background:{{d.hex}}"></i><span class="nm">{{d.name}}</span><sc-if value="{{d.sep}}" hint-placeholder-val="{{ false }}"><span class="sl">／</span></sc-if></span></sc-for><button type="button" class="cp" aria-label="複製色名"><svg viewBox="0 0 24 24"><path d="M8 8h11v12H8zM5 16V4h11"></path></svg></button></div></sc-if></div></sc-if><sc-if value="{{c.isNote}}" hint-placeholder-val="{{ false }}"><span style="width:100%;padding:8px 9px;border-radius:10px;background:#EEF4F6;font-size:12px;line-height:1.7;color:#24323A;white-space:pre-line">{{c.v}}</span></sc-if><span style="display:{{c.disp}};align-items:center;gap:5px;flex-wrap:wrap"><span class="{{c.cls}}" style="font-weight:{{c.w}}">{{c.v}}</span><sc-for list="{{c.dots}}" as="d" hint-placeholder-count="0"><span class="dt" style="background:{{d.h}};outline:{{d.ol}};outline-offset:2px"></span></sc-for></span><sc-if value="{{c.chip}}" hint-placeholder-val="{{ false }}"><span class="ch" style="background:{{c.cb}};color:{{c.cf}}">{{c.chip}}</span></sc-if></span>
               </sc-for>
             </div>
           </div>
@@ -130,7 +152,7 @@ a{color:#3E6270}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2140}}'>
 class Component extends DCLogic {
-  constructor(p) { super(p); this.state = { l: 0, r: 1, diff: false, open: false }; }
+  constructor(p) { super(p); this.state = { l: 0, r: 1, diff: false, open: false, cpin: [true, false, false] }; }
   renderVals() {
     const st = this.state;
     const SAGE = ['#E6EEE2', '#3F5A3B'], ROSE = ['#F4DDD6', '#8E4A3E'], OAT = ['#F6E7C6', '#5A3F12'], MIST = ['#DCE8EC', '#24424D'], GRAY = ['#F3E7D4', '#5A4A3C'];
@@ -139,7 +161,11 @@ class Component extends DCLogic {
       { name: '寬版九分打褶褲', price: 'NT$990', size: 'M', hex: '#C9B48F', bg: '#F6E7C6' },
       { name: '奶油白羊毛直筒寬褲', price: 'NT$2,280', size: 'L', hex: '#F2EADB', bg: '#E6EEE2' }
     ];
-    const c = (v, o) => Object.assign({ v, cls: '', w: 400, dots: [], chip: '' }, o || {});
+    const c = (v, o) => Object.assign({ v, cls: '', w: 400, dots: [], chip: '', cn: false }, o || {});
+    const cp = st.cpin, allP = cp.every(Boolean);
+    const cn = (i, a) => c('', { cn: { n: a.length, on: cp[i], float: false, aria: '顏色：' + a.map(x => x[1]).join('、'),
+      tog: () => { const q = cp.slice(); q[i] = !q[i]; this.setState({ cpin: q }); },
+      list: a.map(([hex, name, fav], k) => ({ hex, name, fav: fav ? 'true' : 'false', ol: fav ? '2px solid #3B2F25' : 'none', sep: k < a.length - 1 })) } });
     const n = (v, o) => c(v, Object.assign({ cls: 'num' }, o || {}));
     const ch = (t, k) => ({ chip: t, cb: k[0], cf: k[1] });
     const dots = a => a.map(([h, on]) => ({ h, ol: on ? '2px solid #3B2F25' : 'none' }));
@@ -154,8 +180,8 @@ class Component extends DCLogic {
         { label: '腰圍', me: '我 70', cells: [n('33 ↔ 40', ch('有彈性・會貼身', OAT)), n('36', ch('合身', SAGE)), n('38', ch('偏鬆', MIST))] },
         { label: '臀圍', me: '我 92', cells: [n('62', ch('寬鬆', MIST)), n('52', ch('寬鬆', MIST)), n('50', ch('合身', SAGE))] }
       ] },
-      { t: '顏色', rows: [
-        { label: '可選・框起來是最想要的', cells: [c('3 色', { dots: dots([['#2B2724', 1], ['#6B4A36'], ['#F3EDE1']]) }), c('2 色', { dots: dots([['#C9B48F', 1], ['#232322']]) }), c('1 色', { dots: dots([['#F3EDE1', 1]]) })] }
+      { t: '顏色', pinAll: { on: allP ? 'true' : 'false', l: allP ? '放開全部' : '釘住全部色名', tog: () => this.setState({ cpin: [!allP, !allP, !allP] }) }, rows: [
+        { label: '可選・框起來是最想要的・點色點看色名', cells: [cn(0, [['#2B2724', '黑', 1], ['#6B4A36', '深咖'], ['#F3EDE1', '奶白']]), cn(1, [['#C9B48F', '奶茶卡其', 1], ['#232322', '經典黑']]), cn(2, [['#F3EDE1', '奶油白', 1]])] }
       ] },
       { t: '我的筆記', rows: [
         { label: '', cells: [c('撞色收邊很可愛，毛呢會不會起毛球？'), c('門市可以先試穿'), c('顏色最美，但只剩 L')] }
@@ -175,8 +201,8 @@ class Component extends DCLogic {
     ];
     const L = st.l, R = st.r, N = IT.length;
     const step = (cur, other, d) => { let x = cur; do { x = (x + d + N) % N; } while (x === other); return x; };
-    const sameTwo = r => r.same || (r.cells[L].v === r.cells[R].v && !r.cells[L].chip && !r.cells[R].chip && !r.cells[L].dots.length);
-    const all = S.map(s => ({ t: s.t, fold: !!s.fold, rows: s.rows.filter(r => !(st.diff && !r.note && sameTwo(r))).map(r => ({ label: r.label, me: r.me || '', cells: [r.cells[L], r.cells[R]].map(x => Object.assign({ note: 0 }, x, { isNote: !!x.note, disp: x.note ? 'none' : 'flex' })) })) })).filter(s => s.rows.length);
+    const sameTwo = r => r.same || (r.cells[L].v === r.cells[R].v && !r.cells[L].chip && !r.cells[R].chip && !r.cells[L].dots.length && !r.cells[L].cn);
+    const all = S.map(s => ({ t: s.t, fold: !!s.fold, pinAll: s.pinAll || false, rows: s.rows.filter(r => !(st.diff && !r.note && sameTwo(r))).map(r => ({ label: r.label, me: r.me || '', cells: [r.cells[L], r.cells[R]].map(x => Object.assign({ note: 0 }, x, { isNote: !!x.note, disp: (x.note || x.cn) ? 'none' : 'flex' })) })) })).filter(s => s.rows.length);
     const foldList = all.filter(s => s.fold), open = st.open;
     const sections = all.filter(s => open || !s.fold);
     const col = (i, other, key) => Object.assign({}, IT[i], { pos: `${i + 1} / ${N}`,
