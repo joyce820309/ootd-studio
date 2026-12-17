@@ -2,6 +2,9 @@
 
 每個準備推送的提交都要有一個版號與對應紀錄。格式為 `YYYYMMDD-N`：日期使用建立提交當天，當天第一次從 `1` 開始；同一天後續提交流水號加 1。使用 `npm run commit` 自動更新 `src/lib/version.ts` 與本檔。
 
+## 20261217-2
+- 新增 B29 提示泡泡與說明卡、比較頁顏色列色名提示（可釘住、複製）
+
 ## 20261217-1
 - Add wishlist-to-closet import, Supabase keepalive workflow, fixed dev port, and wishlist spread layout updates
 

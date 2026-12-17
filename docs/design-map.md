@@ -108,7 +108,7 @@
 | B20   | 規格：彈性尺寸（平放＋可拉伸）   | `B-Stretch.dc.html`           | 1440 | —（共用狀態，見表內「各頁套用」）            |
 | B21   | 元件：勾選框 Checkbox            | `B-Checkbox.dc.html`          | 1440 | `components/ui/Checkbox.tsx`（元件）         |
 | B22   | 元件：選色器（色名＋照片取色・三欄位規則） | `B-ColorPicker.dc.html` | 1440 | 元件（用在 B7.1、BM19、B6、BM8.2） |
-| B23   | 選購比較 | `B-Compare.dc.html` | 1440 | `/wishlist/compare/:id` |
+| B23   | 選購比較（顏色列含色名提示 B29④） | `B-Compare.dc.html` | 1440 | `/wishlist/compare/:id` |
 | B23.1 | 比較・加入商品 | `B-Compare-Picker.dc.html` | 1440 | `/wishlist/compare/:id`（Dialog） |
 | B23.2 | 比較・快速預覽 | `B-Compare-Preview.dc.html` | 1440 | `/wishlist/compare/:id?preview=:itemId` |
 | B23.3 | 比較・準備購買＋採購籃 | `B-Compare-Buy.dc.html` | 1440 | `/wishlist/compare/:id`（採購籃為抽屜） |
@@ -117,6 +117,7 @@
 | B26   | 元件：右下角懸浮按鈕（回到頂端・展開／收起・採購籃） | `B-FloatToggle.dc.html` | 1440 | 元件（用在 B23、BM20、/wishlist） |
 | B27   | 元件：照片顏色標籤（紙膠帶） | `B-PhotoTag.dc.html` | 1440 | 元件（用在 B7.3、BM19.2、預覽） |
 | B28   | 元件：購買明細選擇器（顏色・尺碼・件數・單價） | `B-BuyPicker.dc.html` | 1440 | 元件（用在 B7.3、BM19.2、B7、B23.2、B23.3、採購籃） |
+| B29   | 元件：提示泡泡＋說明卡（可釘選、複製） | `B-Tooltip.dc.html` | 1440 | 元件（全專案取代 title） |
 
 ## 手機
 
@@ -160,7 +161,7 @@
 | BM19  | 手機加入選購清單 | `B-M-Wishlist-Add.dc.html` | 390 | `/wishlist`（全頁：新增／編輯） |
 | BM19.1 | 手機選購清單・選取給 AI      | `B-M-Wishlist-Select.dc.html`  | 390 | `/wishlist`（選取模式）                             |
 | BM19.2| 手機選購商品完整頁面 | `B-M-Wishlist-Item.dc.html` | 390 | `/wishlist/:id` |
-| BM20  | 手機選購比較 | `B-M-Compare.dc.html` | 390 | `/wishlist/compare/:id` |
+| BM20  | 手機選購比較（顏色列含色名提示 B29④） | `B-M-Compare.dc.html` | 390 | `/wishlist/compare/:id` |
 | BM20.1| 手機比較・加入商品 | `B-M-Compare-Picker.dc.html` | 390 | `/wishlist/compare/:id`（Bottom Sheet） |
 | BM20.2| 手機比較・快速預覽 | `B-M-Compare-Preview.dc.html` | 390 | `/wishlist/compare/:id?preview=:itemId` |
 | BM20.3| 手機準備購買＋採購籃 | `B-M-Compare-Buy.dc.html` | 390 | `/wishlist/compare/:id`（採購籃為 Bottom Sheet） |

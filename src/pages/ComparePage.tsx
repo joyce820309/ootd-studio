@@ -20,6 +20,7 @@ import { buySizeOptions, effectiveBuyLines } from '@/lib/basket'
 import { useBasket } from '@/lib/useBasket'
 import { ComparePickerDialog } from '@/components/wishlist/ComparePickerDialog'
 import { ComparePreview } from '@/components/wishlist/ComparePreview'
+import { ColorNamesTip } from '@/components/wishlist/ColorNamesTip'
 import {
   addWishlistItemsToCompare,
   createCompareGroup,
@@ -46,7 +47,7 @@ import { formatStretch } from '@/lib/stretch'
 import { materialMix, materialMixText } from '@/lib/materialMix'
 import { bodySummary, defaultAiIncludes, type AiInclude } from '@/lib/wishlistAi'
 import { useIsMobile } from '@/lib/useIsMobile'
-import type { BodyMeasurement, BodyProfile, BuyLine, ClosetItem, CompareGroup, CompareGroupItem, WishlistInput, WishlistItem } from '@/types'
+import type { BodyMeasurement, BodyProfile, BuyLine, ClosetItem, CompareGroup, CompareGroupItem, WishlistColor, WishlistInput, WishlistItem } from '@/types'
 import './ComparePage.css'
 
 type Tone = 'sage' | 'oat' | 'mist' | 'rose' | 'tile'
@@ -59,7 +60,8 @@ interface ValueCell {
   tag?: { label: string; tone: Tone }
   hint?: string
   action?: { href: string; label: string }
-  colors?: { name: string; hex: string; preferred: boolean }[]
+  /** 顏色 › 可選：B29 ④ 色名提示 */
+  colorTip?: { itemId: string; colors: WishlistColor[] }
 }
 interface TableRow {
   id: string
@@ -202,8 +204,9 @@ function buildTableSections(candidates: CompareCandidate[]): TableSection[] {
   if (dimensions.length) sections.push({ id: 'size', title: '尺寸 vs 我的身體', hint: '依 B20 既有規則判斷；沒有判斷資料時只顯示數字', rows: dimensions })
 
   sections.push({
-    id: 'colors', title: '顏色', hint: '框起來的是「最想要」', rows: [
-      { id: 'color-list', label: '可選', cells: candidates.map(({ item }) => ({ text: `${colorValues(item).length} 色`, colors: colorValues(item) })) },
+    id: 'colors', title: '顏色', hint: '框起來的是「最想要」・點色點可釘住色名', rows: [
+      // 照 colors 陣列順序（使用者自己排的）；沒有顏色顯示「—」，全部欄都沒有時整列隱藏
+      { id: 'color-list', label: '可選', cells: candidates.map(({ item }) => item.colors?.length ? { text: `${item.colors.length} 色`, colorTip: { itemId: item.id, colors: item.colors } } : cell(null)) },
     ],
   })
   sections.push({ id: 'notes', title: '我的筆記', rows: [{ id: 'note', label: '', cells: candidates.map(({ item }) => item.reason?.trim() ? { text: item.reason.trim(), markdown: item.reason.trim() } : cell(null)) }] })
@@ -258,12 +261,12 @@ function compositionText(item: WishlistItem) {
 const FOLD_SECTION_IDS = new Set(['material', 'closet', 'purchase'])
 
 function cellHasContent(value: ValueCell) {
-  if (value.note?.trim() || value.markdown?.trim() || value.colors?.length) return true
+  if (value.note?.trim() || value.markdown?.trim() || value.colorTip?.colors.length) return true
   return !['', '—', '未提供'].includes(value.text.trim())
 }
 
 function valueSignature(value: ValueCell) {
-  return JSON.stringify([value.text, value.note ?? '', value.noteSizes ?? [], value.tag?.label ?? '', value.hint ?? '', value.colors?.map((color) => `${color.name}:${color.hex}:${color.preferred}`).join('|') ?? ''])
+  return JSON.stringify([value.text, value.note ?? '', value.noteSizes ?? [], value.tag?.label ?? '', value.hint ?? '', value.colorTip?.colors.map((color) => `${color.name}:${color.hex}:${color.favorite}`).join('|') ?? ''])
 }
 
 function filteredSections(sections: TableSection[], onlyDifferent: boolean, indexes?: readonly number[]) {
@@ -326,6 +329,9 @@ export function ComparePage() {
   const [toast, setToast] = useState<ToastMessage | null>(null)
   const [mobileIndexes, setMobileIndexes] = useState<[number, number]>([0, 1])
   const [deskStart, setDeskStart] = useState(0)
+  // B29 ④ 釘住的色名：key 用商品 id（拖曳排序、手機切欄時跟著商品走）；換比較或重新整理就清空，不存資料庫
+  const [colorPins, setColorPins] = useState<{ groupId: string | undefined; ids: ReadonlySet<string> }>(() => ({ groupId: id, ids: new Set() }))
+  if (colorPins.groupId !== id) setColorPins({ groupId: id, ids: new Set() })
   const closeToast = useCallback(() => setToast(null), [])
   const load = useCallback(() => Promise.all([fetchCompareGroups(), fetchAllWishlist(), fetchCompareGroupItems(), fetchCompareMemberships(), fetchClosetItems(), fetchProfileData().catch(() => null)])
     .then(([nextGroups, nextWishlist, nextLinks, nextMemberships, nextCloset, profileData]) => {
@@ -381,6 +387,20 @@ export function ComparePage() {
   const groupLinks = useMemo(() => (id ? links.filter((entry) => entry.groupId === id).sort((a, b) => a.position - b.position) : []), [id, links])
   const candidates = useMemo(() => group ? compareValueRows(wishlist, closet, body, bodyProfile, groupLinks, memberships, groups ?? []) : [], [group, wishlist, closet, body, bodyProfile, groupLinks, memberships, groups]) // Calculate candidates based on group
   const sections = useMemo(() => buildTableSections(candidates), [candidates])
+  const colorItemIds = candidates.filter(({ item }) => item.colors?.length).map(({ item }) => item.id)
+  const allColorsPinned = colorItemIds.length > 0 && colorItemIds.every((itemId) => colorPins.ids.has(itemId))
+  const colorPinApi: ColorPinApi = {
+    pinned: colorPins.ids,
+    toggle: (itemId) => setColorPins((current) => {
+      const ids = new Set(current.ids)
+      if (ids.has(itemId)) ids.delete(itemId)
+      else ids.add(itemId)
+      return { ...current, ids }
+    }),
+    hasAny: colorItemIds.length > 0,
+    allPinned: allColorsPinned,
+    toggleAll: () => setColorPins((current) => ({ ...current, ids: allColorsPinned ? new Set() : new Set(colorItemIds) })),
+  }
   const pageStart = candidates.length <= DESK_PAGE ? 0 : Math.min(deskStart, Math.floor((candidates.length - 1) / DESK_PAGE) * DESK_PAGE)
   const pageIndexes = useMemo(() => candidates.slice(pageStart, pageStart + DESK_PAGE).map((_, index) => pageStart + index), [candidates, pageStart])
   // 「只看不一樣」只比這一組看得到的欄；這組只剩 1 件時改比全部
@@ -465,6 +485,12 @@ export function ComparePage() {
     if (!group) return
     await run(async () => {
       await removeWishlistItemFromCompare(group.id, item.id)
+      setColorPins((current) => {
+        if (!current.ids.has(item.id)) return current
+        const ids = new Set(current.ids)
+        ids.delete(item.id)
+        return { ...current, ids }
+      })
       setToast({ tone: 'success', text: `已從「${group.name}」移除「${item.name}」，商品仍保留在選購清單。` })
       await load()
     })
@@ -621,9 +647,9 @@ export function ComparePage() {
         {!groupLinks.length ? (
           <div className="mt-1 rounded-card bg-card p-8 text-center shadow-paper"><h2 className="m-0 font-hd text-2xl">這個比較還沒有商品</h2><p className="mx-auto my-2 max-w-md text-sm leading-6 text-ink-2">加入選購清單裡的候選，排成比較表。商品可以同時放在多個比較裡。</p><Button variant="oat" onClick={() => setPickerOpen(true)}><Icon name="plus" />加入商品</Button></div>
         ) : isMobile ? (
-          <MobileCompare onPreview={(candidate) => openPreview(candidate.item)} columns={mobileCandidates} sections={unfolded(mobileSections)} folded={folded} onUnfold={toggleFold} indexes={mobileIndexes} total={candidates.length} onMove={moveMobile} buy={buyCell} onChooseSize={(candidate, size) => void chooseSize(candidate.item, size)} />
+          <MobileCompare colorPins={colorPinApi} onPreview={(candidate) => openPreview(candidate.item)} columns={mobileCandidates} sections={unfolded(mobileSections)} folded={folded} onUnfold={toggleFold} indexes={mobileIndexes} total={candidates.length} onMove={moveMobile} buy={buyCell} onChooseSize={(candidate, size) => void chooseSize(candidate.item, size)} />
         ) : (
-          <DesktopCompare previewId={previewItem?.id ?? null} onPreview={(candidate) => openPreview(candidate.item)} candidates={candidates} indexes={pageIndexes} sections={unfolded(visibleSections)} folded={folded} onUnfold={toggleFold} showSizeRow={!hiddenSizeRow} onPage={(direction) => setDeskStart(Math.max(0, pageStart + direction * DESK_PAGE))} onAdd={() => setPickerOpen(true)} onRemove={(candidate) => void removeItem(candidate.item)} onMove={(from, to) => { const next = [...candidates.map((candidate) => candidate.item.id)]; const [moved] = next.splice(from, 1); next.splice(to, 0, moved); void reorderItems(next) }} buy={buyCell} onChooseSize={(candidate, size) => void chooseSize(candidate.item, size)} />
+          <DesktopCompare colorPins={colorPinApi} previewId={previewItem?.id ?? null} onPreview={(candidate) => openPreview(candidate.item)} candidates={candidates} indexes={pageIndexes} sections={unfolded(visibleSections)} folded={folded} onUnfold={toggleFold} showSizeRow={!hiddenSizeRow} onPage={(direction) => setDeskStart(Math.max(0, pageStart + direction * DESK_PAGE))} onAdd={() => setPickerOpen(true)} onRemove={(candidate) => void removeItem(candidate.item)} onMove={(from, to) => { const next = [...candidates.map((candidate) => candidate.item.id)]; const [moved] = next.splice(from, 1); next.splice(to, 0, moved); void reorderItems(next) }} buy={buyCell} onChooseSize={(candidate, size) => void chooseSize(candidate.item, size)} />
         )}
         {onlyDifferent && hiddenRows > 0 && <p className="compare-page__diff-summary mx-1 mt-3 flex flex-wrap items-center rounded-btn bg-oat-soft px-3 py-1.5 text-[13px] leading-5 text-oat-ink">已收起 {hiddenRows} 列看得到的幾件都一樣的：{hiddenNames.join('、')}。<button type="button" onClick={() => setOnlyDifferent(false)} className="min-h-10 px-1.5 text-mist-deep underline">全部顯示</button></p>}
       </section>
@@ -719,7 +745,7 @@ function CompareGroupMenu({ current, activeGroups, archivedGroups, links, wishli
   </div>
 }
 
-function DesktopCompare({ previewId, onPreview, candidates, indexes, sections, folded, onUnfold, showSizeRow, onPage, onAdd, onRemove, onMove, buy, onChooseSize }: { previewId: string | null; onPreview: (candidate: CompareCandidate) => void; candidates: CompareCandidate[]; indexes: number[]; sections: TableSection[]; folded: string[]; onUnfold: () => void; showSizeRow: boolean; onPage: (direction: -1 | 1) => void; onAdd: () => void; onRemove: (candidate: CompareCandidate) => void; onMove: (from: number, to: number) => void; buy: BuyCellApi; onChooseSize: (candidate: CompareCandidate, size: string) => void }) {
+function DesktopCompare({ colorPins, previewId, onPreview, candidates, indexes, sections, folded, onUnfold, showSizeRow, onPage, onAdd, onRemove, onMove, buy, onChooseSize }: { colorPins: ColorPinApi; previewId: string | null; onPreview: (candidate: CompareCandidate) => void; candidates: CompareCandidate[]; indexes: number[]; sections: TableSection[]; folded: string[]; onUnfold: () => void; showSizeRow: boolean; onPage: (direction: -1 | 1) => void; onAdd: () => void; onRemove: (candidate: CompareCandidate) => void; onMove: (from: number, to: number) => void; buy: BuyCellApi; onChooseSize: (candidate: CompareCandidate, size: string) => void }) {
   const [dragged, setDragged] = useState<string | null>(null)
   const [announcement, setAnnouncement] = useState('')
   const [compact, setCompact] = useState(false)
@@ -803,7 +829,7 @@ function DesktopCompare({ previewId, onPreview, candidates, indexes, sections, f
           })}
           {blanks('size')}
         </tr>}
-        {sections.map((section) => <SectionRows key={section.id} section={section} indexes={indexes} blanks={blanks} dimmed={shown.map(dimmed)} anchor={FOLD_SECTION_IDS.has(section.id) && section.id === sections.find((entry) => FOLD_SECTION_IDS.has(entry.id))?.id} />)}
+        {sections.map((section) => <SectionRows key={section.id} colorPins={colorPins} section={section} indexes={indexes} blanks={blanks} dimmed={shown.map(dimmed)} anchor={FOLD_SECTION_IDS.has(section.id) && section.id === sections.find((entry) => FOLD_SECTION_IDS.has(entry.id))?.id} />)}
         {folded.length > 0 && <tr><td colSpan={1 + DESK_PAGE} className="pt-3"><FoldBar names={folded} onUnfold={onUnfold} /></td></tr>}
       </tbody>
       <tfoot className="compare-table__foot"><tr>
@@ -829,16 +855,16 @@ function FoldBar({ names, onUnfold }: { names: string[]; onUnfold: () => void })
   </button>
 }
 
-function SectionRows({ section, indexes, blanks, dimmed, anchor = false }: { section: TableSection; indexes: number[]; blanks: (key: string) => ReactNode[]; dimmed: boolean[]; anchor?: boolean }) {
+function SectionRows({ colorPins, section, indexes, blanks, dimmed, anchor = false }: { colorPins: ColorPinApi; section: TableSection; indexes: number[]; blanks: (key: string) => ReactNode[]; dimmed: boolean[]; anchor?: boolean }) {
   return <>
-    <tr id={anchor ? 'compare-fold-start' : undefined} className="compare-table__section"><th colSpan={1 + DESK_PAGE} scope="colgroup"><span className="font-hd text-[17px]">{section.title}</span>{section.hint && <span className="ml-2.5 text-[11.5px] text-ink-2">{section.hint}</span>}</th></tr>
+    <tr id={anchor ? 'compare-fold-start' : undefined} className="compare-table__section"><th colSpan={1 + DESK_PAGE} scope="colgroup"><span className="flex items-baseline gap-2.5"><span className="font-hd text-[17px]">{section.title}</span>{section.hint && <span className="text-[11.5px] font-normal text-ink-2">{section.hint}</span>}{section.id === 'colors' && <PinAllColorsButton api={colorPins} />}</span></th></tr>
     {section.rows.map((row) => <tr key={row.id} className="compare-table__row">
       <th scope="row" className="compare-table__row-label"><span>{row.label}</span>{row.bodyLabel && <small>{row.bodyLabel}</small>}</th>
       {indexes.map((candidateIndex, index) => {
         const value = row.cells[candidateIndex] ?? cell('—')
         // 商品頁尺寸表一律完整顯示，原文照貼
         if (row.id === 'size-note') return <td key={`${row.id}-${candidateIndex}`} className={`compare-table__cell align-top ${dimmed[index] ? 'opacity-55' : ''}`}>{value.note?.trim() ? <div className="compare-note"><MarkdownNote value={value.note.trim()} /></div> : <span className="text-ink-3">未提供</span>}</td>
-        return <td key={`${row.id}-${candidateIndex}`} className={`compare-table__cell ${dimmed[index] ? 'opacity-55' : ''}`}><CellContent value={value} /></td>
+        return <td key={`${row.id}-${candidateIndex}`} className={`compare-table__cell ${value.colorTip ? 'align-top' : ''} ${dimmed[index] ? 'opacity-55' : ''}`}><CellContent value={value} colorPins={colorPins} /></td>
       })}
       {blanks(row.id)}
     </tr>)}
@@ -868,12 +894,27 @@ function CompareBuyCell({ item, buy, preferredSize }: { item: WishlistItem; buy:
   return <button type="button" onClick={() => buy.start(item)} aria-label={`準備購買：${item.name}`} className="compare-ready">＋ 準備購買</button>
 }
 
-function CellContent({ value }: { value: ValueCell }) {
-  if (value.markdown) return <div className="compare-cell"><div className="w-full min-w-0 rounded-btn bg-paper px-3 py-2 text-[13px] leading-[1.7] text-ink [overflow-wrap:anywhere]"><MarkdownNote value={value.markdown} /></div></div>
-  return <div className="compare-cell">{value.note ? <div className="compare-cell__note w-full min-w-0 rounded-btn bg-mist-soft px-2.5 py-2 text-xs leading-[1.65] text-ink"><span className="mb-1.5 block text-[11px] font-medium text-ink-2">尺寸備註</span>{value.noteSizes ? <div className="grid min-w-0 gap-1">{value.noteSizes.map((row) => <div key={row.size} className="grid min-w-0 grid-cols-[2.25rem_minmax(0,1fr)] items-start gap-1.5 rounded-sm bg-card/75 px-2 py-1.5"><b className="font-num text-ink">{row.size}</b><span className="min-w-0 break-words [overflow-wrap:anywhere]">{row.details}</span></div>)}</div> : <MarkdownNote value={value.note} />}</div> : <span className="compare-cell__main">{value.text}{value.colors?.map((color) => <span key={`${color.name}-${color.hex}`} title={`${color.name}${color.preferred ? '・最想要' : ''}`} aria-label={`${color.name}${color.preferred ? '・最想要' : ''}`} className={`compare-cell__color ${color.preferred ? 'is-preferred' : ''}`} style={{ backgroundColor: color.hex }} />)}</span>}{value.tag && <span className={`compare-cell__tag ${TONE_CLASSES[value.tag.tone]}`}>{value.tag.label}</span>}{value.hint && <small className="compare-cell__hint">{value.hint}</small>}{value.action && <Link to={value.action.href} className="inline-flex min-h-11 items-center text-xs font-medium text-mist-deep">{value.action.label}</Link>}</div>
+interface ColorPinApi {
+  pinned: ReadonlySet<string>
+  toggle: (itemId: string) => void
+  hasAny: boolean
+  allPinned: boolean
+  toggleAll: () => void
 }
 
-function MobileCompare({ onPreview, columns, sections, folded, onUnfold, indexes, total, onMove, buy, onChooseSize }: { onPreview: (candidate: CompareCandidate) => void; columns: (CompareCandidate | null)[]; sections: TableSection[]; folded: string[]; onUnfold: () => void; indexes: [number, number]; total: number; onMove: (index: number, direction: -1 | 1) => void; buy: BuyCellApi; onChooseSize: (candidate: CompareCandidate, size: string) => void }) {
+/** 顏色區塊標題右邊：一次釘住／放開全部欄的色名；沒有任何一欄有顏色時不顯示 */
+function PinAllColorsButton({ api }: { api: ColorPinApi }) {
+  if (!api.hasAny) return null
+  return <button type="button" className="color-names-pin-all" aria-pressed={api.allPinned} onClick={api.toggleAll}><Icon name="pin" size={15} />{api.allPinned ? '放開全部色名' : '釘住全部色名'}</button>
+}
+
+function CellContent({ value, colorPins }: { value: ValueCell; colorPins?: ColorPinApi }) {
+  if (value.colorTip && colorPins) return <div className="compare-cell"><ColorNamesTip itemId={value.colorTip.itemId} colors={value.colorTip.colors} pinned={colorPins.pinned.has(value.colorTip.itemId)} onTogglePin={colorPins.toggle} /></div>
+  if (value.markdown) return <div className="compare-cell"><div className="w-full min-w-0 rounded-btn bg-paper px-3 py-2 text-[13px] leading-[1.7] text-ink [overflow-wrap:anywhere]"><MarkdownNote value={value.markdown} /></div></div>
+  return <div className="compare-cell">{value.note ? <div className="compare-cell__note w-full min-w-0 rounded-btn bg-mist-soft px-2.5 py-2 text-xs leading-[1.65] text-ink"><span className="mb-1.5 block text-[11px] font-medium text-ink-2">尺寸備註</span>{value.noteSizes ? <div className="grid min-w-0 gap-1">{value.noteSizes.map((row) => <div key={row.size} className="grid min-w-0 grid-cols-[2.25rem_minmax(0,1fr)] items-start gap-1.5 rounded-sm bg-card/75 px-2 py-1.5"><b className="font-num text-ink">{row.size}</b><span className="min-w-0 break-words [overflow-wrap:anywhere]">{row.details}</span></div>)}</div> : <MarkdownNote value={value.note} />}</div> : <span className="compare-cell__main">{value.text}</span>}{value.tag && <span className={`compare-cell__tag ${TONE_CLASSES[value.tag.tone]}`}>{value.tag.label}</span>}{value.hint && <small className="compare-cell__hint">{value.hint}</small>}{value.action && <Link to={value.action.href} className="inline-flex min-h-11 items-center text-xs font-medium text-mist-deep">{value.action.label}</Link>}</div>
+}
+
+function MobileCompare({ colorPins, onPreview, columns, sections, folded, onUnfold, indexes, total, onMove, buy, onChooseSize }: { colorPins: ColorPinApi; onPreview: (candidate: CompareCandidate) => void; columns: (CompareCandidate | null)[]; sections: TableSection[]; folded: string[]; onUnfold: () => void; indexes: [number, number]; total: number; onMove: (index: number, direction: -1 | 1) => void; buy: BuyCellApi; onChooseSize: (candidate: CompareCandidate, size: string) => void }) {
   const indexedValues = (row: TableRow) => indexes.map((index) => row.cells[index] ?? cell('—'))
   return <div className="compare-mobile mt-1">
     <div className="compare-mobile__products">
@@ -893,8 +934,8 @@ function MobileCompare({ onPreview, columns, sections, folded, onUnfold, indexes
         const rows = section.rows
         if (!rows.length) return null
         const anchor = FOLD_SECTION_IDS.has(section.id) && section.id === sections.find((entry) => FOLD_SECTION_IDS.has(entry.id))?.id
-        return <section key={section.id} id={anchor ? 'compare-fold-start' : undefined} className="compare-mobile__section"><h2 className="m-0 mt-4 font-hd text-lg">{section.title}</h2>
-          {rows.map((row) => <div key={row.id} className="compare-mobile__row"><div className="compare-mobile__row-label"><span>{row.label}</span>{row.bodyLabel && <small>{row.bodyLabel}</small>}</div><div className="compare-mobile__values">{indexedValues(row).map((value, index) => <div key={`${row.id}-${index}`} className={`compare-table__cell ${columns[index]?.item.status === 'dropped' ? 'opacity-55' : ''}`}><CellContent value={value} /></div>)}</div></div>)}
+        return <section key={section.id} id={anchor ? 'compare-fold-start' : undefined} className="compare-mobile__section"><h2 className="m-0 mt-4 flex min-h-8 items-center gap-2 font-hd text-lg"><span>{section.title}</span>{section.id === 'colors' && <PinAllColorsButton api={colorPins} />}</h2>
+          {rows.map((row) => <div key={row.id} className="compare-mobile__row"><div className="compare-mobile__row-label"><span>{row.label}</span>{row.bodyLabel && <small>{row.bodyLabel}</small>}</div><div className="compare-mobile__values">{indexedValues(row).map((value, index) => <div key={`${row.id}-${index}`} className={`compare-table__cell ${value.colorTip ? 'self-start' : ''} ${columns[index]?.item.status === 'dropped' ? 'opacity-55' : ''}`}><CellContent value={value} colorPins={colorPins} /></div>)}</div></div>)}
         </section>
       })}
       {folded.length > 0 && <div className="mt-4"><FoldBar names={folded} onUnfold={onUnfold} /></div>}

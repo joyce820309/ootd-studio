@@ -34,6 +34,7 @@ const PATHS = {
   merge: 'M6 4v5a6 6 0 0 0 6 6h6M6 20v-5M15 12l3 3-3 3',
   trash: 'M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13',
   arrowRight: 'M5 12h14M13 6l6 6-6 6',
+  pin: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7',
 } as const
 
 export type IconName = keyof typeof PATHS

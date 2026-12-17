@@ -121,6 +121,13 @@
   --color-check-locked: #B9A88E;
   /* 選取模式下已勾選的卡片底色 */
   --color-card-selected: #FFF9EE;
+  /* 提示泡泡／說明卡（B29）：低飽和粗框，尾巴與框同色；釘住時換燕麥框＋暖白底 */
+  --color-tip-latte: #E5D4BA;
+  --color-tip-sage: #CFDDC9;
+  --color-tip-mist: #C9DBE1;
+  --color-tip-rose: #EBCDC4;
+  --color-tip-pin: #EDCF98;
+  --color-tip-pin-bg: #FFF9EE;
   /* 採購籃摘要（B28）：放進採購籃後的黃色摘要列 */
   --color-basket-soft: #FFF3D9;
 
@@ -177,6 +184,7 @@
   --shadow-float: 0 14px 30px -10px rgb(59 47 37 / 0.45);
   --shadow-sheet: 0 -14px 30px rgb(59 47 37 / 0.16);
   --shadow-note: 0 1px 0 rgb(59 47 37 / 0.05), 0 14px 22px -14px rgb(36 66 77 / 0.4);
+  --shadow-infocard: 0 6px 16px rgb(120 90 50 / 0.10);
   --shadow-oat: 0 8px 16px -6px rgb(124 90 30 / 0.45);
 
   /* 去背衣物投影：淺色衣物在紙色上也看得清楚 */

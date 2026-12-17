@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>元件：提示泡泡</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&amp;family=LXGW+Marker+Gothic&amp;family=Chiron+GoRound+TC:wght@400;500;700&amp;family=Nunito:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#FBF4E8}
+*{font-synthesis-weight:none}
+*{box-sizing:border-box}
+.hd{font-family:'LXGW Marker Gothic','Chiron GoRound TC',sans-serif;font-weight:400}
+.logo{font-family:Fredoka,'Chiron GoRound TC',sans-serif}
+.num{font-family:Nunito,'Chiron GoRound TC',sans-serif;font-variant-numeric:tabular-nums}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 18px;border-radius:10px;font:500 14px 'Chiron GoRound TC',sans-serif;border:1.5px solid transparent;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn-p{background:#3B2F25;color:#FBF4E8}
+.btn-o{background:#F2CF8E;color:#3B2F25;border-color:#E2B866}
+.btn-s{background:#FFFCF6;border-color:#D9C7AC;color:#3B2F25}
+.btn-g{background:transparent;color:#5A4A3C}
+.ibtn{width:44px;height:44px;border:0;border-radius:10px;background:transparent;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.paper{background:#FFFCF6;border-radius:14px;box-shadow:0 1px 0 rgba(59,47,37,.05),0 12px 24px -14px rgba(59,47,37,.22)}
+.lbl{display:inline-flex;align-items:center;height:32px;padding:0 12px;font:400 17px 'LXGW Marker Gothic','Chiron GoRound TC';color:#3B2F25;border-radius:3px;box-shadow:0 2px 4px rgba(59,47,37,.10)}
+.tag{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap}
+.dot{width:6px;height:6px;border-radius:50%;flex:none}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.nav-a{display:inline-flex;align-items:center;height:50px;padding:0 12px;border-bottom:4px solid transparent;font:500 15px 'Chiron GoRound TC';color:#5A4A3C;text-decoration:none}
+dl{margin:0}
+dl div{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1.5px dashed #EADCC6;font-size:13px}
+dt{color:#5A4A3C;flex:none}
+dd{margin:0;font-weight:500;text-align:right}
+.trow{display:grid;grid-template-columns:64px 52px 88px 64px minmax(160px,1fr) 70px;align-items:center;gap:10px;min-height:52px;border-top:1.5px dashed #EADCC6;font-size:14px}
+.sticky{position:relative;padding:28px 22px 26px 24px;border-radius:3px;box-shadow:0 1px 0 rgba(59,47,37,.05),0 14px 22px -14px rgba(36,66,77,.4)}
+.fold{position:absolute;right:0;bottom:0;width:26px;height:26px;border-radius:0 0 0 4px}
+.tape{position:absolute;left:50%;top:-11px;width:96px;height:24px;margin-left:-48px;background:rgba(240,196,118,.62);transform:rotate(-3deg);box-shadow:0 1px 2px rgba(59,47,37,.08)}
+.edit{position:absolute;right:8px;top:8px;width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:#24424D;display:flex;align-items:center;justify-content:center;cursor:pointer}
+ul.bn{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+ul.bn li{position:relative;padding-left:18px;font-size:14px;line-height:1.85;color:#24323A}
+ul.bn li::before{content:"";position:absolute;left:3px;top:10px;width:6px;height:6px;border-radius:50%;background:var(--dot,#3E6270)}
+ul.bn b{font-weight:700}
+.sw{position:relative;display:inline-block;width:42px;height:24px;border-radius:999px;flex:none}
+.sw span{position:absolute;top:2px;width:20px;height:20px;border-radius:50%;background:#FFFCF6;box-shadow:0 1px 2px rgba(59,47,37,.25)}
+.chip{display:inline-flex;align-items:center;gap:4px;height:38px;padding:0 14px;border-radius:999px;border:1.5px solid #E2D2B8;background:#FFFCF6;font:500 13px 'Chiron GoRound TC';color:#3B2F25;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed="true"]{background:#3B2F25;border-color:#3B2F25;color:#FBF4E8}
+:focus-visible{outline:2.5px solid #3E6270;outline-offset:2px}
+a{color:#3E6270}
+.cap{margin:0;font-size:12.5px;line-height:1.75;color:#5A4A3C}
+.box{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:14px;background:#FFFCF6;box-shadow:inset 0 0 0 1.5px #EADCC6}
+.stage{position:relative;border-radius:16px;background:#FBF4E8;box-shadow:inset 0 0 0 1.5px #EADCC6}
+/* 1 小提示：對話框粗線 */
+.tt{--bd:#E5D4BA;position:absolute;z-index:5;padding:7px 13px;border-radius:14px;border:4px solid var(--bd);background:#FFFCF6;color:#3B2F25;font:500 13px/1.5 'Chiron GoRound TC';white-space:nowrap}
+.tt[data-tone="sage"]{--bd:#CFDDC9}.tt[data-tone="mist"]{--bd:#C9DBE1}.tt[data-tone="rose"]{--bd:#EBCDC4}
+.tt::before,.tt::after{content:"";position:absolute;width:0;height:0;border-style:solid}
+.tt[data-p="top"]::before{left:var(--ax,50%);bottom:-15px;margin-left:-11px;border-width:12px 11px 0;border-color:var(--bd) transparent transparent}
+.tt[data-p="top"]::after{left:var(--ax,50%);bottom:-7px;margin-left:-6px;border-width:6px 6px 0;border-color:#FFFCF6 transparent transparent}
+.tt[data-p="bottom"]::before{left:var(--ax,50%);top:-15px;margin-left:-11px;border-width:0 11px 12px;border-color:transparent transparent var(--bd)}
+.tt[data-p="bottom"]::after{left:var(--ax,50%);top:-7px;margin-left:-6px;border-width:0 6px 6px;border-color:transparent transparent #FFFCF6}
+/* 2 說明卡（可釘選） */
+.tc{--bd:#E5D4BA;position:absolute;z-index:6;width:350px;padding:14px 16px 12px;border-radius:20px;border:6px solid var(--bd);background:#FFFCF6;color:#3B2F25;box-shadow:0 6px 16px rgba(120,90,50,.10);display:flex;flex-direction:column;gap:8px}
+.tc::before{content:"";position:absolute;left:24px;top:-20px;border-style:solid;border-width:0 13px 14px;border-color:transparent transparent var(--bd)}
+.tc::after{content:"";position:absolute;left:31px;top:-6px;border-style:solid;border-width:0 6px 6px;border-color:transparent transparent #FFFCF6}
+.tc[data-pin="true"]{--bd:#EDCF98;background:#FFF9EE}
+.tc[data-pin="true"]::after{border-color:transparent transparent #FFF9EE}
+.tc .tp3{position:absolute;right:28px;top:-14px;width:70px;height:20px;background:rgba(169,198,207,.62);transform:rotate(4deg)}
+.sw{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#5A4A3C}.sw i{width:22px;height:14px;border-radius:5px;border:4px solid;box-sizing:border-box;background:#FFFCF6}
+.tc h4{margin:0;font-size:14px;display:flex;align-items:center;gap:6px}
+.tc p{margin:0;font-size:13px;line-height:1.7;color:#3B2F25}
+.tc .act{display:flex;gap:4px;margin-left:auto}
+.tc .act button{width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#5A4A3C;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.tc .act button[aria-pressed="true"]{background:#3B2F25;color:#F2CF8E}
+.tc .act svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.calc{font:600 12.5px/1.7 Nunito,'Chiron GoRound TC';padding:6px 10px;border-radius:8px;background:#F3E7D4}
+.crow{display:grid;grid-template-columns:120px repeat(3,1fr);gap:24px;align-items:start}
+.cc{position:relative;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.dots{display:inline-flex;align-items:center;gap:8px;padding:6px 8px;margin:-6px -8px;border-radius:12px;cursor:pointer;border:0;background:transparent;font:inherit;color:inherit}
+.dots:hover,.dots[data-on="true"]{background:#F3E9D9}
+.dots b{font:600 15px Nunito,'Chiron GoRound TC';margin-right:2px}
+.dt{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(59,47,37,.25)}
+.dt[data-fav="true"]{outline:2px solid #3B2F25;outline-offset:2px}
+.cl{--bd:#C9DBE1;position:relative;max-width:100%;box-sizing:border-box;padding:8px 12px;border-radius:14px;border:4px solid var(--bd);background:#FFFCF6;font-size:13px;line-height:1.9;display:flex;flex-wrap:wrap;align-items:center;column-gap:4px}
+.cl::before{content:"";position:absolute;left:22px;top:-15px;border-style:solid;border-width:0 11px 12px;border-color:transparent transparent var(--bd)}
+.cl::after{content:"";position:absolute;left:27px;top:-7px;border-style:solid;border-width:0 6px 6px;border-color:transparent transparent #FFFCF6}
+.cl.fl{position:absolute;left:0;top:44px;z-index:5;width:max-content;max-width:100%;box-shadow:0 6px 16px rgba(120,90,50,.12)}
+.cl[data-pin="true"]{--bd:#EDCF98;background:#FFF9EE;padding-right:40px}
+.cl[data-pin="true"]::after{border-color:transparent transparent #FFF9EE}
+.cl .cn{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.cl .cn i{width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(59,47,37,.25)}
+.cl .cn[data-fav="true"] .nm{font-weight:700;text-decoration:underline 2px #E2B866;text-underline-offset:3px}
+.cl .sl{color:#B9A68C;margin:0 2px}
+.cl .cp{position:absolute;right:4px;top:4px;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:#74624F;display:flex;align-items:center;justify-content:center}
+.cl .cp svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.pinall{margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;border:1.5px solid #D9C7AC;background:#FFFCF6;font:500 13px 'Chiron GoRound TC';color:#3B2F25;cursor:pointer}
+.pinall[aria-pressed="true"]{background:#3B2F25;border-color:#3B2F25;color:#F2CF8E}
+.pinall svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+/* 3 深色小提示（圖示按鈕） */
+.td{position:absolute;z-index:5;padding:5px 10px;border-radius:8px;background:#3B2F25;color:#FBF4E8;font:500 12px 'Chiron GoRound TC';white-space:nowrap}
+.info{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;border:1.5px solid #3E6270;color:#3E6270;font:700 11px Nunito;background:#FFFCF6;cursor:pointer;vertical-align:middle}
+.ch{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:500}
+.fa{width:44px;height:44px;border-radius:8px;border:1.5px solid #D9C7AC;background:#FFFCF6;display:flex;align-items:center;justify-content:center}
+.fa svg{width:20px;height:20px;fill:none;stroke:#3B2F25;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</helmet>
+<div style="width:1440px;min-height:1780px;box-sizing:border-box;padding:48px 64px;background:#FBF4E8;color:#3B2F25;font-family:'Chiron GoRound TC',sans-serif;display:flex;flex-direction:column;gap:28px">
+  <header style="display:flex;align-items:flex-end;gap:24px">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <span class="lbl" style="background:#A9C6CF;transform:rotate(-2deg);align-self:flex-start">元件</span>
+      <h1 class="hd" style="margin:0;font-size:36px">提示泡泡 Tooltip ＋ 說明卡</h1>
+    </div>
+    <p class="cap" style="margin:0 0 4px auto;max-width:640px;font-size:13px">取代瀏覽器原生的 title。低飽和色的粗框（小提示 4 px、說明卡 6 px）＋同色小尾巴，不用黑線、不用硬陰影，像奶油餅乾邊。四種：① 小提示（滑過出現）② 說明卡（點 ⓘ 打開，可以釘住、複製）③ 深色小提示（只給圖示按鈕用）④ 色名提示（比較頁顏色列，可整列釘住）。檔案：<span class="num">components/ui/Tooltip.tsx</span>、<span class="num">InfoCard.tsx</span></p>
+  </header>
+
+  <section aria-labelledby="s1" style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <h2 id="s1" class="hd" style="margin:0;font-size:22px">① 小提示（一行字）</h2>
+      <div class="stage" style="height:300px">
+        <span style="position:absolute;left:40px;top:120px;font-size:14px;font-weight:700;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1.5px dashed #74624F">#802556 超顯瘦必買撞色收邊…</span>
+        <span class="tt" data-p="top" style="left:20px;top:58px;--ax:60px">#802556 超顯瘦必買撞色收邊後鬆緊質感毛呢褲</span>
+        <span style="position:absolute;left:40px;top:220px;font-size:12px;color:#5A4A3C">名字被截斷時，滑過看全名（往上）</span>
+        <span class="ch" style="position:absolute;left:400px;top:120px;background:#E6EEE2;color:#3F5A3B">最便宜</span>
+        <span class="tt" data-tone="sage" data-p="bottom" style="left:360px;top:166px;--ax:70px">含運價是這組最低的</span>
+        <span style="position:absolute;left:380px;top:220px;font-size:12px;color:#5A4A3C">（往下）</span>
+      </div>
+      <p class="cap">滑過或鍵盤 focus 停 300 ms 出現；離開、Esc 消失。最寬 280 px，可以換行。尾巴對準觸發的東西，空間不夠時自動換邊。</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <h2 class="hd" style="margin:0;font-size:22px">③ 深色小提示（圖示按鈕）</h2>
+      <div class="stage" style="height:300px">
+        <div style="position:absolute;right:40px;bottom:40px;display:flex;flex-direction:column;gap:8px">
+          <span class="fa"><svg viewBox="0 0 24 24"><path d="M6 5h12M12 19V9M7 13l5-5 5 5"></path></svg></span>
+          <span class="fa" style="border-color:#3B2F25"><svg viewBox="0 0 24 24"><path d="M7 7l5 5 5-5M7 13l5 5 5-5"></path></svg></span>
+        </div>
+        <span class="td" style="right:96px;bottom:50px">展開其餘 3 區</span>
+        <span class="td" style="left:60px;top:80px">編輯</span><span class="fa" style="position:absolute;left:70px;top:116px"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"></path></svg></span>
+      </div>
+      <p class="cap">只放在「只有圖示、沒有字」的按鈕上（懸浮按鈕、鉛筆、×）。深色小膠囊、不加尾巴，跟 B26 一致。觸控裝置不顯示，靠 aria-label。</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="s2" style="display:flex;flex-direction:column;gap:12px">
+    <h2 id="s2" class="hd" style="margin:0;font-size:22px">② 說明卡（可以釘住、複製）</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+      <div class="stage" style="height:340px">
+        <span style="position:absolute;left:30px;top:40px;display:flex;align-items:center;gap:6px;font-size:13px"><b class="num">33 ↔ 40</b><span class="ch" style="background:#F6E7C6;color:#5A3F12">有彈性・會貼身</span><button type="button" class="info" aria-expanded="true" aria-controls="ic1">i</button></span>
+        <div id="ic1" class="tc" role="dialog" aria-labelledby="ic1t" data-pin="{{pin}}" style="left:150px;top:80px">
+          <sc-if value="{{pinB}}" hint-placeholder-val="{{ false }}"><span class="tp3" aria-hidden="true"></span></sc-if>
+          <div style="display:flex;align-items:center"><h4 id="ic1t">為什麼是「有彈性・會貼身」</h4><span class="act"><button type="button" aria-label="複製這段說明" title=""><svg viewBox="0 0 24 24"><path d="M8 8h11v12H8zM5 16V4h11"></path></svg></button><button type="button" onClick="{{togglePin}}" aria-pressed="{{pin}}" aria-label="{{pinL}}"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"></path></svg></button><button type="button" aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></span></div>
+          <span class="calc">平放 33 × 2 = 66 ＜ 你的腰 70<br>拉開 40 → 舒適拉伸 37.2 × 2 = 74 ≥ 70</span>
+          <p>不拉開穿不下，拉開之後在舒適範圍內，所以會貼身、不會勒。</p>
+          <span style="font-size:11.5px;color:#74624F">{{pinHint}}</span>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="box"><b style="font-size:14px">怎麼打開</b><p class="cap">點旁邊的 ⓘ 打開（不是滑過）：裡面有按鈕，滑過的話滑鼠一移開就不見，點不到。再點 ⓘ、按 ×、按 Esc 或點外面就關掉。</p></div>
+        <div class="box"><b style="font-size:14px">📌 釘住（點右上的圖釘，可以試）</b><p class="cap">釘住後：點外面、捲動、打開別的說明卡都不會關；框從奶茶變燕麥黃、頭上多一段霧藍紙膠帶，一看就知道「這張是釘著的」。可以同時釘好幾張，方便一起截圖。重新整理頁面就全部放掉（不存資料庫）。</p></div>
+        <div class="box"><b style="font-size:14px">⧉ 複製</b><p class="cap">把標題＋內容整段複製成純文字，按下去圖示變勾 1.5 秒，旁邊小字「已複製」。說明卡裡的文字本身也可以用滑鼠選取。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s4" style="display:flex;flex-direction:column;gap:12px">
+    <h2 id="s4" class="hd" style="margin:0;font-size:22px">④ 色名提示（比較頁「顏色」列專用）</h2>
+    <div style="display:grid;grid-template-columns:1fr 380px;gap:24px;align-items:start">
+      <div class="stage" style="padding:22px 28px 26px;display:flex;flex-direction:column;gap:16px;min-height:250px">
+        <div style="display:flex;align-items:baseline;gap:10px;padding-bottom:10px;border-bottom:1.5px dashed #E2D3BC">
+          <span class="hd" style="font-size:22px">顏色</span><span style="font-size:12.5px;color:#5A4A3C">框起來的是「最想要」</span>
+          <button type="button" class="pinall" aria-pressed="{{allOn}}" onClick="{{toggleAll}}"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"></path></svg>{{allL}}</button>
+        </div>
+        <div class="crow">
+          <span style="font-size:14px;padding-top:2px">可選</span>
+          <sc-for list="{{cols}}" as="c" hint-placeholder-count="3">
+            <div class="cc">
+              <button type="button" class="dots" data-on="{{c.on}}" onClick="{{c.tog}}" aria-expanded="{{c.on}}" aria-label="{{c.aria}}"><b>{{c.n}} 色</b><sc-for list="{{c.list}}" as="d" hint-placeholder-count="3"><span class="dt" data-fav="{{d.fav}}" style="background:{{d.hex}}"></span></sc-for></button>
+              <sc-if value="{{c.float}}" hint-placeholder-val="{{ false }}"><div class="cl fl" role="tooltip"><sc-for list="{{c.list}}" as="d" hint-placeholder-count="3"><span class="cn" data-fav="{{d.fav}}"><i style="background:{{d.hex}}"></i><span class="nm">{{d.name}}</span><sc-if value="{{d.sep}}" hint-placeholder-val="{{ false }}"><span class="sl">／</span></sc-if></span></sc-for></div></sc-if>
+              <sc-if value="{{c.on}}" hint-placeholder-val="{{ false }}"><div class="cl" data-pin="true"><sc-for list="{{c.list}}" as="d" hint-placeholder-count="3"><span class="cn" data-fav="{{d.fav}}"><i style="background:{{d.hex}}"></i><span class="nm">{{d.name}}</span><sc-if value="{{d.sep}}" hint-placeholder-val="{{ false }}"><span class="sl">／</span></sc-if></span></sc-for><button type="button" class="cp" aria-label="複製色名"><svg viewBox="0 0 24 24"><path d="M8 8h11v12H8zM5 16V4h11"></path></svg></button></div></sc-if>
+            </div>
+          </sc-for>
+        </div>
+        <span style="font-size:11.5px;color:#74624F;margin-top:auto">↑ 可以試：點任一欄的色點＝釘住那一欄；右上「釘住全部色名」一次攤開三欄</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="box"><b style="font-size:14px">滑過：整列一個泡泡</b><p class="cap">滑過「4 色 ●●●●」整塊（不是單顆色點），下方出現一個霧藍框泡泡，照色點順序列出「● 色名」，用淡色「／」隔開。每個名字前面都有小色點，對得起來；「最想要」那個加粗＋燕麥底線，跟上面的框對應。</p></div>
+        <div class="box"><b style="font-size:14px">📌 釘住：變成列裡的一行</b><p class="cap">點色點那塊就釘住，再點一次放開。釘住後泡泡<b>不再浮在上面</b>，改成排在色點下方、把這一列撐高，所以不會蓋住「我的筆記」，三欄也會對齊，截圖很乾淨。框變燕麥黃，右上有 ⧉ 複製（複製成「奶油白／可可棕／深咖啡／灰黑」）。</p></div>
+        <div class="box"><b style="font-size:14px">一次全部</b><p class="cap">寬度：泡泡最寬＝自己那一欄，不會壓到隔壁欄；放不下就換行，「色點＋名稱＋／」是一組不拆開，所以新的一行不會以「／」開頭。區塊標題右邊「釘住全部色名」：所有欄一起攤開，截圖不用一欄一欄點。狀態只在這次瀏覽有效，不存資料庫。手機版（BM20）沒有 hover，點色點就是釘住。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px">
+    <div class="box"><b style="font-size:14px">樣式</b><p class="cap">底 #FFFCF6、框色預設奶茶 #E5D4BA：小提示 4 px／圓角 14，說明卡 6 px／圓角 20＋很淡的柔影。尾巴與框同色。可換 tone：<span class="sw"><i style="border-color:#E5D4BA"></i>奶茶</span> <span class="sw"><i style="border-color:#CFDDC9"></i>鼠尾草</span> <span class="sw"><i style="border-color:#C9DBE1"></i>霧藍</span> <span class="sw"><i style="border-color:#EBCDC4"></i>蜜桃</span>（跟著所在區塊的顏色）。釘住時框變燕麥 #EDCF98。</p></div>
+    <div class="box"><b style="font-size:14px">用在哪</b><p class="cap">① 截斷的名稱、色點的色名、「最便宜／最好搭」這類標籤。② 合身判斷、重複度「依據較少」、材質比例、AI 提醒的來源。③ 只有圖示的按鈕。</p></div>
+    <div class="box"><b style="font-size:14px">無障礙</b><p class="cap">① role="tooltip"＋aria-describedby，focus 也會出現。② 是按鈕觸發的 dialog（aria-expanded／aria-controls），可以 Tab 進去。③ 只是視覺輔助，真正的名字在 aria-label。不要再用 title 屬性。</p></div>
+    <div class="box"><b style="font-size:14px">動態</b><p class="cap">出現：淡入＋往尾巴方向位移 4 px，120 ms。使用者開「減少動態」時只淡入。</p></div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1780}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { pin: false, pins: [false,false,false] }; }
+  renderVals() {
+    const pin = this.state.pin;
+    const C=[[['奶油白','#EAE3D8'],['可可棕','#6B5236',1],['深咖啡','#2A1E14'],['灰黑','#151A21']],[['駝色','#B38B5D',1],['黑','#24221F']],[['深咖','#3A2C27'],['深藍','#1F2733',1]]];
+    const pins=this.state.pins, any=pins.some(Boolean), all=pins.every(Boolean);
+    const cols=C.map((cs,i)=>({n:cs.length,on:pins[i],float:!any&&i===0,aria:'顏色：'+cs.map(c=>c[0]).join('、'),
+      tog:()=>{const q=pins.slice();q[i]=!q[i];this.setState({pins:q});},
+      list:cs.map((c,k)=>({name:c[0],hex:c[1],fav:c[2]?'true':'false',sep:k<cs.length-1}))}));
+    return { cols, allOn: all?'true':'false', allL: all?'放開全部色名':'釘住全部色名', toggleAll:()=>this.setState({pins:[!all,!all,!all]}), pin: pin ? 'true' : 'false', pinB: pin, pinL: pin ? '取消釘選' : '釘住這張說明', togglePin: () => this.setState({ pin: !pin }),
+      pinHint: pin ? '📌 已釘住：點外面不會關，按 × 才關' : '點右上的圖釘可以釘住，方便截圖' };
+  }
+}
+</script>
+</body>
+</html>

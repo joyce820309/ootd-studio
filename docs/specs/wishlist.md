@@ -6,6 +6,7 @@
 - `product_code` 儲存賣場商品編號；商品網址只存連結，不抓取網頁。僅在店家欄空白時，依已知 URL 網域推測店家。
 - 類型規格、選項和推測方式見 [categories.md](categories.md)。
 - `colors` 陣列元素可帶 `favorite: true` 表示最想要的顏色；整件候選最多一色為 true，未標記時比較表不替任何顏色加框。此旗標存在 `colors` JSONB，不增加獨立欄位；B7.1／BM19 表單可設定與取消。
+- 比較頁（B23／BM20）「顏色 › 可選」每欄用 `ColorNamesTip`（B29 ④，`components/wishlist/ColorNamesTip.tsx`）：「N 色＋色點」整塊是按鈕，色名照 `colors` 陣列順序、不重排；沒名稱顯示「未命名」＋小字 hex；最想要只在名稱加粗＋燕麥底線。桌機滑過／focus 出現霧藍浮動泡泡（Esc 只關浮動、已釘住的欄不再浮出）；點擊／Enter／Space（手機點一下）切換釘住，釘住的燕麥框排進列裡撐高，⧉ 複製「A／B／C」。釘住狀態放在 `ComparePage`、以商品 id 為 key：移出比較時刪掉、換比較或重新整理清空，不存資料庫；FloatActions 展開／收起不影響。區塊標題右邊「釘住全部色名／放開全部色名」，沒有任何一欄有顏色時不顯示。`colors` 為空的欄顯示「—」，全部欄都空就整列隱藏。快速預覽（B23.2）與詳細頁（B7.3）不用此元件。
 - 一個顏色＝三個獨立欄位（B22 ⑤，`src/lib/wishColors.ts`，測試 `wishColors.test.ts`）：`colors` 每筆為 `{ id, name, name_custom, hex, family, family_custom, source: 'photo'|'palette', favorite }`。
   - 每筆以 `id` 為 key（不用名稱或 index）；新增、刪除、修改只動那一筆，不重排、不重算其他筆。
   - `hex` 只在照片重新取樣或在選色器點色票時改變；改名絕不改 hex。

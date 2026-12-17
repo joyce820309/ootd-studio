@@ -20,12 +20,13 @@
 
 ## 共用元件慣例
 
-- 優先沿用 `components/ui`：Button、Chip／StatusTag、Checkbox、Select、Combobox、DatePicker、PaperCard、TiltLabel、Tape、WashBlob、StickyNote、PhotoColorTag、Icon、Toast。
+- 優先沿用 `components/ui`：Button、Chip／StatusTag、Checkbox、Select、Combobox、DatePicker、PaperCard、TiltLabel、Tape、WashBlob、StickyNote、PhotoColorTag、Icon、Toast、Tooltip、InfoCard。
 - 多行文字欄位（`MarkdownNoteField`、可編輯的 StickyNote）的格式：「- 」開頭為清單、「1 」開頭為有序清單（StickyNote 只有「- 」）；行內 `**粗體**`（舊資料的 `__粗體__` 也算）、`*斜體*`、`++底線++`，可互相包。解析共用 `src/lib/inlineMarkdown.tsx`，輸入框下方顯示這些規則。
 - 便利貼 StickyNote（B19，全專案）：本體一律不旋轉（旋轉會讓瀏覽器重新取樣文字，字會糊）。角度只放在膠帶（-3°）和後面墊的另一張紙（同色系較深、旋轉 1°，`tilt="none"` 可不墊）。摺角統一在右下 22px：右下那塊是頁面底色、摺起來的三角在左上（`linear-gradient(135deg, 摺角色 50%, 頁面底色 50%)`）。另有 `tone="lavender"`、`paper="squared"`（22px 方格紙）、`titleStyle="label"`（14px 粗體標題＋`titleNote` 小字）、`size="compact"`、`fold={false}`，給選購商品完整頁面的小便利貼用。
 - 購買明細選擇器 BuyPicker（B28，`components/wishlist/BuyPicker.tsx`）：`BuyPickerEditor` 依頁面有 panel（完整頁面彈出面板，色塊三欄）、sheet（手機 Bottom Sheet，兩欄、按鈕 48px）、strip（預覽抽屜底部，小膠囊）、mini（比較欄、採購籃列）四種長相；`BuySummary` 有 bar／strip／card 三種摘要；外框用 `BuyPickerPopover`、`BuyPickerSheet`。規則見 [wishlist.md](wishlist.md)。提示 Toast 支援「復原」等動作（停留 5 秒）。
 - 紙膠帶色（`--color-washi-*`）：燕麥黃、霧藍、鼠尾草、蜜桃粉、薰衣草，半透明平光；PhotoColorTag（B27）與便利貼膠帶共用。
 - 固定選項用 `components/ui/Select`；可輸入新值用 `Combobox`。不可使用原生 `<select>`／`<datalist>`。
+- 提示泡泡 Tooltip／說明卡 InfoCard（B29，全專案取代原生 `title`）：低飽和粗框＋同色尾巴（外層三角形用框色、內層三角形用底色蓋住），不用黑框、不用硬陰影。小提示框 4px／圓角 14／無陰影；說明卡框 6px／圓角 20／`shadow-infocard`。`tone` 跟著所在區塊：`latte`（預設，奶茶 #E5D4BA）、`sage`、`mist`、`rose`，色值在 `--color-tip-*`。①`Tooltip`：截斷名稱、色名、「最便宜」類標籤；滑過或鍵盤 focus 300ms 出現，離開／Esc 消失，最寬 280px，放不下自動換邊。②`InfoCard`：合身判斷、計算依據等含按鈕的說明；點 ⓘ 打開，可複製（圖示變勾 1.5 秒＋「已複製」）、可釘住（框換 `tip-pin` 燕麥色、底 `tip-pin-bg`、右上霧藍紙膠帶旋轉 4°；釘住後點外面、捲動、開別張都不關，只有 × 能關，不存資料庫）；計算式用 `info-card__calc`。③`<Tooltip variant="dark">`：只給只有圖示的按鈕，深色小膠囊、無尾巴、觸控不顯示，名字仍放 `aria-label`。
 - 日期欄位用 `components/ui/DatePicker`，值為 `YYYY-MM-DD` 字串；不可使用 `<input type="date">`。日期工具在 `src/lib/date.ts`。
 - 材質比例 `components/ui/MaterialMix.tsx`：比例條＋圖例，規則見 [wishlist.md](wishlist.md) 的「材質比例」。一行文字用 `materialMixText`（`src/lib/materialMix.ts`），不要各頁自己組字串。
 - B21 Checkbox：`components/ui/Checkbox.tsx`。點擊區 44×44，視覺框 24px／圓角 7px；使用透明原生 checkbox 支援鍵盤與輔助科技；勾選、部分選取、停用與焦點視覺依 B21。卡片內嵌外觀可用 `CheckboxMark`，但須保留原生 input 語意。

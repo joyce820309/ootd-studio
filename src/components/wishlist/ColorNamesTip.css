@@ -1,0 +1,159 @@
+/*
+ * B29 ④ 色名提示 ColorNamesTip（比較頁 B23／BM20「顏色 › 可選」）
+ * 滑過：霧藍框浮動泡泡；釘住：燕麥框排進這一列、右上 ⧉。
+ * 寬度：max-width 100%（以該欄 cell 為準）、width max-content；浮動與釘住相同。
+ */
+.color-names {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.color-names__dots {
+  display: inline-flex;
+  max-width: calc(100% + 16px);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: -6px -8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.color-names__dots:hover,
+.color-names__dots[aria-pressed='true'] { background: var(--color-tile); }
+.color-names__count { margin-right: 2px; font: 600 14px var(--font-num); }
+.color-names__dot {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px rgb(59 47 37 / 0.18);
+}
+/* 最想要：外框（維持原樣） */
+.color-names__dot.is-favorite { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+
+.color-names__bubble {
+  --bd: var(--color-tip-mist);
+  --bg: var(--color-card);
+  position: relative;
+  display: flex;
+  width: max-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 4px;
+  padding: 7px 12px;
+  border: 4px solid var(--bd);
+  border-radius: 14px;
+  background: var(--bg);
+  font-size: 13px;
+  line-height: 1.9;
+}
+.color-names__bubble::before,
+.color-names__bubble::after { content: ''; position: absolute; border-style: solid; }
+.color-names__bubble::before {
+  top: -15px;
+  left: 18px;
+  border-width: 0 11px 12px;
+  border-color: transparent transparent var(--bd);
+}
+.color-names__bubble::after {
+  top: -7px;
+  left: 23px;
+  border-width: 0 6px 6px;
+  border-color: transparent transparent var(--bg);
+}
+
+/* 浮動：蓋在下方內容上 */
+.color-names__bubble.is-floating {
+  position: absolute;
+  top: 42px;
+  left: 0;
+  z-index: 8;
+  box-shadow: 0 6px 16px rgb(120 90 50 / 0.14);
+  pointer-events: none;
+  animation: color-names-in 120ms ease-out both;
+}
+/* 釘住：排進這一列，把列撐高 */
+.color-names__bubble.is-pinned {
+  --bd: var(--color-tip-pin);
+  --bg: var(--color-tip-pin-bg);
+  padding-right: 40px;
+}
+
+/* 每個顏色一個不換行單位：[色點][名稱][／]；換行時不會以 ／ 開頭 */
+.color-names__unit { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.color-names__swatch {
+  width: 11px;
+  height: 11px;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(59 47 37 / 0.25);
+}
+/* 最想要：只在名稱加粗＋燕麥底線，不含斜線 */
+.color-names__unit.is-favorite .color-names__name {
+  font-weight: 700;
+  text-decoration: underline 2px var(--color-oat-edge);
+  text-underline-offset: 3px;
+}
+.color-names__hex { margin-left: 3px; color: var(--color-ink-3); font: 600 11px var(--font-num); }
+.color-names__slash { margin: 0 2px; color: var(--color-check-locked); }
+
+.color-names__copy {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-ink-3);
+  padding: 0;
+}
+.color-names__copy:hover { background: var(--color-tile); }
+.color-names__copy::before { content: ''; position: absolute; inset: -8px; }
+
+/* 區塊標題右邊「釘住全部色名」 */
+.color-names-pin-all {
+  display: inline-flex;
+  height: 32px;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 0 12px;
+  border: 1.5px solid var(--color-line-strong);
+  border-radius: 8px;
+  background: var(--color-card);
+  color: var(--color-ink);
+  font: 500 12.5px var(--font-sans);
+  position: relative;
+}
+.color-names-pin-all::before { content: ''; position: absolute; inset: -6px 0; }
+.color-names-pin-all[aria-pressed='true'] { border-color: var(--color-ink); background: var(--color-ink); color: var(--color-oat); }
+@media (max-width: 767px) {
+  .color-names-pin-all { height: 30px; padding: 0 10px; font-size: 12px; }
+  .color-names-pin-all::before { inset: -7px 0; }
+}
+
+@keyframes color-names-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .color-names__bubble.is-floating { animation-name: color-names-fade; }
+}
+@keyframes color-names-fade { from { opacity: 0; } }

@@ -1,0 +1,215 @@
+/*
+ * B29 提示泡泡＋說明卡
+ * 低飽和粗框（小提示 4px、說明卡 6px）＋同色尾巴，不用黑線、不用硬陰影。
+ * 尾巴：外層三角形用框色（--bd），內層小三角形用底色蓋住，做出同色粗框的尾巴。
+ */
+
+.tip,
+.info-card {
+  --bd: var(--color-tip-latte);
+  --bg: var(--color-card);
+  --ax: 50%;
+}
+.tip[data-tone='sage'],
+.info-card[data-tone='sage'] { --bd: var(--color-tip-sage); }
+.tip[data-tone='mist'],
+.info-card[data-tone='mist'] { --bd: var(--color-tip-mist); }
+.tip[data-tone='rose'],
+.info-card[data-tone='rose'] { --bd: var(--color-tip-rose); }
+
+/* ── ① 小提示 ─────────────────────────────── */
+.tip {
+  position: fixed;
+  z-index: 60;
+  max-width: min(280px, calc(100vw - 32px));
+  padding: 7px 13px;
+  border: 4px solid var(--bd);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--color-ink);
+  font: 500 13px/1.5 var(--font-sans);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  animation: tip-in-top 120ms ease-out both;
+}
+.tip[data-placement='bottom'] { animation-name: tip-in-bottom; }
+
+.tip::before,
+.tip::after {
+  content: '';
+  position: absolute;
+  left: var(--ax);
+  width: 0;
+  height: 0;
+  border-style: solid;
+}
+.tip[data-placement='top']::before {
+  bottom: -15px;
+  margin-left: -11px;
+  border-width: 12px 11px 0;
+  border-color: var(--bd) transparent transparent;
+}
+.tip[data-placement='top']::after {
+  bottom: -7px;
+  margin-left: -6px;
+  border-width: 6px 6px 0;
+  border-color: var(--bg) transparent transparent;
+}
+.tip[data-placement='bottom']::before {
+  top: -15px;
+  margin-left: -11px;
+  border-width: 0 11px 12px;
+  border-color: transparent transparent var(--bd);
+}
+.tip[data-placement='bottom']::after {
+  top: -7px;
+  margin-left: -6px;
+  border-width: 0 6px 6px;
+  border-color: transparent transparent var(--bg);
+}
+
+/* ── ③ 深色小提示（只給圖示按鈕）：不變，無尾巴 ── */
+.tip[data-variant='dark'] {
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.tip[data-variant='dark']::before,
+.tip[data-variant='dark']::after { content: none; }
+
+/* 觸發元素外框：不改變排版 */
+.tip-anchor { display: inline-flex; max-width: 100%; min-width: 0; }
+
+/* ── ② 說明卡 ─────────────────────────────── */
+.info-trigger {
+  position: relative;
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--color-mist-deep);
+  border-radius: 50%;
+  background: var(--color-card);
+  color: var(--color-mist-deep);
+  font: 700 11px/1 var(--font-num);
+  vertical-align: middle;
+  padding: 0;
+}
+/* 視覺 20px，觸控範圍 44px */
+.info-trigger::before { content: ''; position: absolute; inset: -12px; }
+.info-trigger[aria-expanded='true'] { background: var(--color-mist-deep); color: var(--color-card); }
+
+.info-card {
+  position: absolute;
+  z-index: 55;
+  display: flex;
+  width: min(350px, calc(100vw - 32px));
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 12px;
+  border: 6px solid var(--bd);
+  border-radius: 20px;
+  background: var(--bg);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-infocard);
+  animation: tip-in-bottom 120ms ease-out both;
+}
+.info-card[data-placement='top'] { animation-name: tip-in-top; }
+.info-card:focus { outline: none; }
+.info-card:focus-visible { outline: 2.5px solid var(--color-mist-deep); outline-offset: 2px; }
+
+.info-card::before,
+.info-card::after {
+  content: '';
+  position: absolute;
+  left: var(--ax);
+  border-style: solid;
+}
+.info-card[data-placement='bottom']::before {
+  top: -20px;
+  margin-left: -13px;
+  border-width: 0 13px 14px;
+  border-color: transparent transparent var(--bd);
+}
+.info-card[data-placement='bottom']::after {
+  top: -6px;
+  margin-left: -6px;
+  border-width: 0 6px 6px;
+  border-color: transparent transparent var(--bg);
+}
+.info-card[data-placement='top']::before {
+  bottom: -20px;
+  margin-left: -13px;
+  border-width: 14px 13px 0;
+  border-color: var(--bd) transparent transparent;
+}
+.info-card[data-placement='top']::after {
+  bottom: -6px;
+  margin-left: -6px;
+  border-width: 6px 6px 0;
+  border-color: var(--bg) transparent transparent;
+}
+
+/* 釘住：燕麥框、暖白底、右上霧藍紙膠帶 */
+.info-card[data-pinned='true'] {
+  --bd: var(--color-tip-pin);
+  --bg: var(--color-tip-pin-bg);
+}
+.info-card__tape {
+  position: absolute;
+  top: -14px;
+  right: 28px;
+  width: 70px;
+  height: 20px;
+  background: var(--color-washi-mist);
+  transform: rotate(4deg);
+  pointer-events: none;
+}
+
+.info-card__head { display: flex; align-items: center; gap: 6px; }
+.info-card__title { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.5; }
+.info-card__actions { display: flex; flex: none; align-items: center; gap: 4px; margin-left: auto; }
+.info-card__copied { font-size: 12px; color: var(--color-sage-deep); }
+.info-card__btn {
+  display: flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-ink-2);
+  padding: 0;
+}
+.info-card__btn:hover { background: var(--color-tile); }
+.info-card__btn[aria-pressed='true'] { background: var(--color-ink); color: var(--color-oat); }
+@media (pointer: coarse) {
+  .info-card__btn { width: 44px; height: 44px; }
+}
+.info-card__body { font-size: 13px; line-height: 1.7; color: var(--color-ink); user-select: text; }
+.info-card__body p { margin: 0; }
+.info-card__body > * + * { margin-top: 8px; }
+/* 計算式區塊：<span className="info-card__calc"> */
+.info-card__calc {
+  display: block;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--color-tile);
+  font: 600 12.5px/1.7 var(--font-num);
+}
+
+/* 出現：淡入＋往尾巴方向位移 4px；減少動態時只淡入 */
+@keyframes tip-in-top { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes tip-in-bottom { from { opacity: 0; transform: translateY(4px); } }
+@keyframes tip-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .tip,
+  .info-card { animation-name: tip-fade !important; }
+}
